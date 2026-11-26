@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>С Днём Рождения!</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      background: #0d1021;
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+      height: 100dvh;
+      width: 100vw;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Верхняя панель прогресса */
+    .hud {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-box {
+      background: rgba(15, 19, 38, 0.84);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 8px 12px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 12.5px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .slots {
+      display: flex;
+      gap: 5px;
+    }
+
+    .slot {
+      width: 20px;
+      height: 28px;
+      border-radius: 6px;
+      border: 2px dashed rgba(255, 255, 255, 0.3);
+      transition: all 0.3s ease;
+    }
+
+    .slot.basic {
+      border-style: solid;
+      border-color: #60a5fa;
+      background: linear-gradient(135deg, #1e3a8a, #3b82f6);
+      box-shadow: 0 0 10px rgba(96, 165, 250, 0.6);
+    }
+
+    .slot.epic {
+      border-style: solid;
+      border-color: #ef4444;
+      background: linear-gradient(135deg, #7f1d1d, #ef4444);
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.75);
+    }
+
+    .slot.legendary {
+      border-style: solid;
+      border-color: #fbbf24;
+      background: linear-gradient(135deg, #92400e, #f59e0b);
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.9);
+    }
+
+    /* Удобные кнопки управления снизу (адаптация под телефон + ПК) */
+    .touch-controls {
+      position: fixed;
+      bottom: 16px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      z-index: 12;
+      pointer-events: none;
+    }
+
+    .ctrl-btn {
+      height: 52px;
+      padding: 0 16px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(18, 24, 48, 0.88);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      font-size: 13.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+      cursor: pointer;
+      touch-action: manipulation;
+      pointer-events: auto;
+    }
+
+    .ctrl-btn:active,
+    .ctrl-btn.active {
+      transform: scale(0.95);
+      background: rgba(59, 130, 246, 0.65);
+      border-color: #93c5fd;
+    }
+
+    .ctrl-btn.dash {
+      background: rgba(245, 158, 11, 0.25);
+      border-color: rgba(251, 191, 36, 0.55);
+      color: #fde68a;
+    }
+
+    /* Модалка карточки и финальной открытки */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 9, 20, 0.84);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      z-index: 30;
+    }
+
+    .overlay.active {
+      display: flex;
+      animation: fadeIn 0.22s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .card-modal {
+      width: 100%;
+      max-width: 440px;
+      max-height: 92dvh;
+      overflow-y: auto;
+      border-radius: 22px;
+      padding: 18px 14px;
+      text-align: center;
+      background: #141933;
+      border: 2px solid #60a5fa;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .card-modal.basic {
+      border-color: #60a5fa;
+      box-shadow: 0 0 35px rgba(96, 165, 250, 0.35);
+    }
+
+    .card-modal.epic {
+      border-color: #ef4444;
+      background: #1d121c;
+      box-shadow: 0 0 42px rgba(239, 68, 68, 0.45);
+    }
+
+    .card-modal.legendary {
+      border-color: #fbbf24;
+      background: #1f1910;
+      box-shadow: 0 0 48px rgba(251, 191, 36, 0.55);
+    }
+
+    .rarity-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .basic .rarity-badge { background: rgba(96, 165, 250, 0.2); color: #93c5fd; }
+    .epic .rarity-badge { background: rgba(239, 68, 68, 0.24); color: #fca5a5; }
+    .legendary .rarity-badge { background: rgba(251, 191, 36, 0.24); color: #fde68a; }
+
+    .card-title {
+      font-size: 19px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .card-text {
+      font-size: 13.5px;
+      line-height: 1.48;
+      color: #e2e8f0;
+      margin-bottom: 14px;
+      white-space: pre-line;
+      padding: 0 4px;
+    }
+
+    .video-box {
+      display: none;
+      width: 100%;
+      margin-bottom: 16px;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #050711;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .video-box.visible {
+      display: block;
+    }
+
+    .video-player {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 195px;
+      max-height: 255px;
+      object-fit: contain;
+      background: #000;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 13px 18px;
+      border: none;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #0b0f1f;
+      background: #f8fafc;
+      transition: transform 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .basic .btn { background: #60a5fa; color: #081226; }
+    .epic .btn { background: #ef4444; color: #fff; }
+    .legendary .btn { background: #fbbf24; color: #241502; }
+
+    /* Финальная открытка */
+    .final-card {
+      width: 100%;
+      max-width: 430px;
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: linear-gradient(160deg, #1b2142 0%, #11152c 100%);
+      border: 2px solid #fbbf24;
+      border-radius: 26px;
+      padding: 22px 18px;
+      text-align: center;
+      box-shadow: 0 0 60px rgba(251, 191, 36, 0.4);
+    }
+
+    .final-avatar {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 3px solid #fbbf24;
+      margin: 0 auto 10px;
+      display: block;
+      background: #28305a;
+    }
+
+    .final-title {
+      font-size: 24px;
+      font-weight: 900;
+      background: linear-gradient(90deg, #fde68a, #f59e0b, #fb7185);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 10px;
+    }
+
+    .final-message {
+      font-size: 14px;
+      line-height: 1.5;
+      color: #e2e8f0;
+      margin-bottom: 14px;
+      white-space: pre-line;
+    }
+
+    .final-video-box {
+      width: 100%;
+      margin-bottom: 16px;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #050711;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+    }
+
+    .final-video-player {
+      display: block;
+      width: 100%;
+      aspect-ratio: 9 / 14;
+      max-height: 270px;
+      object-fit: contain;
+      background: #000;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="hud">
+    <div class="hud-box">
+      <span>Карты:</span>
+      <div class="slots">
+        <div class="slot" id="slot-0"></div>
+        <div class="slot" id="slot-1"></div>
+        <div class="slot" id="slot-2"></div>
+      </div>
+    </div>
+    <div class="hud-box" id="chestStatus">🔒 Сундук закрыт</div>
+  </div>
+
+  <canvas id="gameCanvas"></canvas>
+
+  <div class="touch-controls" id="touchControls">
+    <button class="ctrl-btn" id="runBtn">Бежать ▶</button>
+    <button class="ctrl-btn dash" id="dashBtn">Рывок ⚡</button>
+  </div>
+
+  <!-- Окно выпадения карточки -->
+  <div class="overlay" id="cardOverlay">
+    <div class="card-modal basic" id="cardModal">
+      <div class="rarity-badge" id="cardRarity">Уровень 1 • Обычный</div>
+      <div class="card-title" id="cardTitle">Заголовок</div>
+      <div class="card-text" id="cardText">Текст карточки</div>
+
+      <div class="video-box" id="videoBox">
+        <video
+          id="cardVideo"
+          class="video-player"
+          controls
+          autoplay
+          playsinline
+          preload="auto"
+        ></video>
+      </div>
+
+      <button class="btn" id="continueBtn">Забрать и го дальше</button>
+    </div>
+  </div>
+
+  <!-- Окно финальной открытки -->
+  <div class="overlay" id="finalOverlay">
+    <div class="final-card">
+      <img id="finalAvatar" class="final-avatar" alt="Фото" />
+      <div class="final-title" id="finalTitle">С Днём Рождения! 🎉</div>
+      <div class="final-message" id="finalMessage"></div>
+
+      <div class="final-video-box" id="finalVideoBox">
+        <video
+          id="finalVideo"
+          class="final-video-player"
+          controls
+          autoplay
+          playsinline
+          preload="auto"
+        ></video>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-secondary" id="boomBtn">Ещё салют 💥</button>
+        <button class="btn" id="restartBtn" style="background:#fbbf24;color:#1e1302;">Пройти заново</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CONFIG = {
+      photoSrc: "photo.jpg",
+      stage1BgSrc: "stage1_bg.jpg",
+
+      cards: [
+        {
+          rarity: "basic",
+          badge: "Уровень 1 • Обычный",
+          title: "Чилловый старт 😎",
+          text: "чилловый и весёлый вид , держит позитив и рассказывает что то о жизни , опастность 1/100.",
+          videoSrc: "video_1.mp4"
+        },
+        {
+          rarity: "epic",
+          badge: "Уровень 2 • Злой босс ⚠️",
+          title: "ВНИМАНИЕ: ОПАСНЫЙ УРОВЕНЬ 💀",
+          text: "более опасный и холодный вид , опасность 50/100 , очень обажает использовать \"к\" и воровать синие баффы - все до единого. опасайтесь приближения к её крипам пока она фармит.",
+          videoSrc: "video_2.mp4"
+        },
+        {
+          rarity: "legendary",
+          badge: "Уровень 3 • Финальный босс 👑",
+          title: "КРИТИЧЕСКИЙ УРОВЕНЬ УГРОЗЫ ☢️",
+          text: "ОСТОРОЖНО!!! опаснейший вид , не оказывайтесь в радиусе км от неё в этом состоянии! опасность 100/100. НИКОГДА не рейджбайтите и не называйте оскорбительными словами , если вы уже допустили то срочно говорите что вы всё это сказали про себя!",
+          videoSrc: "video_3.mp4"
+        }
+      ],
+
+      finalTitle: "С Днём Рождения! 🎉",
+      finalMessage:
+        "c днём рождения , желаю счастья , удачи , денег , успеха и всего хорошего в жизни. тут ещё тебя поздравить хотят  ↓",
+      finalVideoSrc: "video_4.mp4"
+    };
+
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let W = 0, H = 0;
+    function resize() {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    const girlImg = new Image();
+    let imgLoaded = false;
+    girlImg.onload = () => {
+      imgLoaded = true;
+      document.getElementById("finalAvatar").src = CONFIG.photoSrc;
+    };
+    girlImg.onerror = () => {
+      imgLoaded = false;
+      document.getElementById("finalAvatar").style.display = "none";
+    };
+    girlImg.src = CONFIG.photoSrc;
+
+    const stage1BgImg = new Image();
+    let stage1BgLoaded = false;
+    stage1BgImg.onload = () => {
+      stage1BgLoaded = true;
+    };
+    stage1BgImg.onerror = () => {
+      stage1BgLoaded = false;
+    };
+    stage1BgImg.src = CONFIG.stage1BgSrc;
+
+    let worldX = 0;
+    let moveDir = 0;
+    let isMoving = false;
+    let paused = false;
+    let finished = false;
+    let collectedCount = 0;
+    let shakeTime = 0;
+    let chestOpened = false;
+    let dashTimer = 0;
+    let dashCooldown = 0;
+
+    const CARD_POSITIONS = [1350, 2750, 4150];
+    const CHEST_X = 5400;
+
+    let items = [];
+    let particles = [];
+
+    const cardOverlay = document.getElementById("cardOverlay");
+    const cardModal = document.getElementById("cardModal");
+    const videoBox = document.getElementById("videoBox");
+    const cardVideo = document.getElementById("cardVideo");
+    const finalVideoBox = document.getElementById("finalVideoBox");
+    const finalVideo = document.getElementById("finalVideo");
+    const runBtn = document.getElementById("runBtn");
+    const dashBtn = document.getElementById("dashBtn");
+
+    function setMoveDirection(dir) {
+      moveDir = dir;
+      isMoving = dir !== 0;
+      runBtn.classList.toggle("active", dir > 0);
+    }
+
+    function stopCardVideo() {
+      cardVideo.pause();
+      cardVideo.currentTime = 0;
+    }
+
+    function stopFinalVideo() {
+      finalVideo.pause();
+      finalVideo.currentTime = 0;
+    }
+
+    function autoplayVideoElement(videoEl) {
+      videoEl.muted = false;
+      const playPromise = videoEl.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {
+          videoEl.muted = true;
+          videoEl.play().catch(() => {});
+        });
+      }
+    }
+
+    function triggerDash() {
+      if (paused || finished || dashCooldown > 0) return;
+      dashTimer = 20;
+      dashCooldown = 48;
+      if (moveDir === 0) moveDir = 1;
+      isMoving = true;
+      shakeTime = 6;
+      const hx = Math.min(180, W * 0.24);
+      const gy = Math.round(H * 0.74);
+      spawnExplosion(hx + 50, gy - 35, 26);
+    }
+
+    function resetGame() {
+      stopCardVideo();
+      stopFinalVideo();
+      worldX = 0;
+      moveDir = 0;
+      isMoving = false;
+      paused = false;
+      finished = false;
+      collectedCount = 0;
+      shakeTime = 0;
+      chestOpened = false;
+      dashTimer = 0;
+      dashCooldown = 0;
+      particles = [];
+
+      items = CONFIG.cards.map((c, idx) => ({
+        ...c,
+        index: idx,
+        x: CARD_POSITIONS[idx],
+        collected: false
+      }));
+
+      for (let i = 0; i < 3; i++) {
+        document.getElementById(`slot-${i}`).className = "slot";
+      }
+      document.getElementById("chestStatus").textContent = "🔒 Сундук закрыт";
+      cardOverlay.classList.remove("active");
+      document.getElementById("finalOverlay").classList.remove("active");
+      document.getElementById("touchControls").style.display = "flex";
+      runBtn.classList.remove("active");
+    }
+
+    resetGame();
+
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "ArrowRight" || e.code === "KeyD") {
+        setMoveDirection(1);
+      } else if (e.code === "ArrowLeft" || e.code === "KeyA") {
+        setMoveDirection(-1);
+      }
+      if (e.code === "ShiftLeft" || e.code === "ShiftRight" || e.code === "KeyE") {
+        triggerDash();
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      if ((e.code === "ArrowRight" || e.code === "KeyD") && moveDir > 0) {
+        setMoveDirection(0);
+      } else if ((e.code === "ArrowLeft" || e.code === "KeyA") && moveDir < 0) {
+        setMoveDirection(0);
+      }
+    });
+
+    runBtn.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+      setMoveDirection(1);
+    });
+    window.addEventListener("pointerup", () => {
+      if (moveDir !== 0 && !window._joyActive) {
+        setMoveDirection(0);
+      }
+    });
+    dashBtn.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+      triggerDash();
+    });
+
+    function spawnExplosion(x, y, count = 130) {
+      const colors = ["#fbbf24", "#f43f5e", "#ef4444", "#38bdf8", "#34d399", "#ffffff"];
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 2 + Math.random() * 11;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 4,
+          size: 4 + Math.random() * 6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          life: 1,
+          decay: 0.012 + Math.random() * 0.015,
+          rot: Math.random() * Math.PI
+        });
+      }
+    }
+
+    function showCardModal(card) {
+      paused = true;
+      setMoveDirection(0);
+      dashTimer = 0;
+      cardModal.className = `card-modal ${card.rarity}`;
+      document.getElementById("cardRarity").textContent = card.badge;
+      document.getElementById("cardTitle").textContent = card.title;
+      document.getElementById("cardText").textContent = card.text;
+
+      if (card.videoSrc) {
+        videoBox.classList.add("visible");
+        if (cardVideo.getAttribute("src") !== card.videoSrc) {
+          cardVideo.src = card.videoSrc;
+          cardVideo.load();
+        }
+        cardVideo.currentTime = 0;
+        cardOverlay.classList.add("active");
+        requestAnimationFrame(() => autoplayVideoElement(cardVideo));
+      } else {
+        stopCardVideo();
+        cardVideo.removeAttribute("src");
+        videoBox.classList.remove("visible");
+        cardOverlay.classList.add("active");
+      }
+    }
+
+    document.getElementById("continueBtn").addEventListener("click", () => {
+      stopCardVideo();
+      cardOverlay.classList.remove("active");
+      paused = false;
+    });
+
+    document.getElementById("boomBtn").addEventListener("click", () => {
+      spawnExplosion(W / 2, H / 2, 140);
+    });
+
+    document.getElementById("restartBtn").addEventListener("click", resetGame);
+
+    function drawStage1PhotoBg(groundY) {
+      ctx.fillStyle = "#090c18";
+      ctx.fillRect(0, 0, W, groundY);
+
+      if (!stage1BgLoaded) return;
+
+      const imgRatio = stage1BgImg.width / stage1BgImg.height;
+      const targetRatio = W / groundY;
+
+      let drawW, drawH;
+      if (imgRatio > targetRatio) {
+        drawH = groundY;
+        drawW = drawH * imgRatio;
+      } else {
+        drawW = W;
+        drawH = drawW / imgRatio;
+      }
+
+      const x = (W - drawW) / 2;
+      const y = (groundY - drawH) / 2;
+
+      ctx.save();
+      ctx.drawImage(stage1BgImg, x, y, drawW, drawH);
+
+      ctx.fillStyle = "rgba(8, 11, 24, 0.44)";
+      ctx.fillRect(0, 0, W, groundY);
+      ctx.restore();
+    }
+
+    function drawBackground(groundY) {
+      if (collectedCount === 0) {
+        drawStage1PhotoBg(groundY);
+      } else {
+        const grad = ctx.createLinearGradient(0, 0, 0, groundY);
+        if (collectedCount === 1) {
+          grad.addColorStop(0, "#1c0912");
+          grad.addColorStop(0.6, "#38101c");
+          grad.addColorStop(1, "#4c1424");
+        } else {
+          grad.addColorStop(0, "#1a102b");
+          grad.addColorStop(0.6, "#2e1842");
+          grad.addColorStop(1, "#472716");
+        }
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, groundY);
+
+        ctx.fillStyle = "rgba(255,255,255,0.65)";
+        for (let i = 0; i < 45; i++) {
+          const sx = ((i * 197 - worldX * 0.12) % (W + 100) + (W + 100)) % (W + 100) - 50;
+          const sy = (i * 89) % (groundY * 0.65);
+          ctx.fillRect(sx, sy, (i % 3) + 1.5, (i % 3) + 1.5);
+        }
+
+        ctx.fillStyle = "#121633";
+        for (let i = 0; i < 14; i++) {
+          const bw = 95;
+          const bh = 90 + (i % 4) * 45;
+          const bx = ((i * 140 - worldX * 0.28) % (W + 280) + (W + 280)) % (W + 280) - 140;
+          ctx.fillRect(bx, groundY - bh, bw, bh);
+        }
+
+        for (let i = 0; i < 8; i++) {
+          const lx = ((i * 260 - worldX * 0.85) % (W + 300) + (W + 300)) % (W + 300) - 100;
+          ctx.strokeStyle = "#475569";
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(lx, groundY);
+          ctx.lineTo(lx, groundY - 135);
+          ctx.stroke();
+
+          const glow = ctx.createRadialGradient(lx, groundY - 140, 2, lx, groundY - 140, 48);
+          glow.addColorStop(0, collectedCount === 1 ? "rgba(248, 113, 113, 0.9)" : "rgba(253, 224, 71, 0.9)");
+          glow.addColorStop(1, "rgba(253, 224, 71, 0)");
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(lx, groundY - 140, 48, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.fillStyle = "#161b33";
+      ctx.fillRect(0, groundY, W, H - groundY);
+
+      ctx.strokeStyle = collectedCount === 1 ? "#ef4444" : "#6366f1";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, groundY);
+      ctx.lineTo(W, groundY);
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(255,255,255,0.22)";
+      for (let i = 0; i < 16; i++) {
+        const rx = ((i * 110 - worldX) % (W + 140) + (W + 140)) % (W + 140) - 70;
+        ctx.fillRect(rx, groundY + 26, 52, 5);
+      }
+    }
+
+    function drawWorldCard(item, groundY, time) {
+      if (item.collected) return;
+      const sx = item.x - worldX + Math.min(180, W * 0.24);
+      if (sx < -80 || sx > W + 80) return;
+
+      const bob = Math.sin(time * 0.006 + item.index) * 8;
+      const cy = groundY - 68 + bob;
+
+      const palette = {
+        basic: { border: "#60a5fa", bg: "#1e3a8a", glow: "rgba(96,165,250,0.45)", icon: "1" },
+        epic: { border: "#ef4444", bg: "#7f1d1d", glow: "rgba(239,68,68,0.65)", icon: "!" },
+        legendary: { border: "#fbbf24", bg: "#92400e", glow: "rgba(251,191,36,0.75)", icon: "★" }
+      }[item.rarity];
+
+      ctx.save();
+      ctx.shadowColor = palette.glow;
+      ctx.shadowBlur = 22;
+
+      ctx.fillStyle = palette.bg;
+      ctx.strokeStyle = palette.border;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(sx - 24, cy - 34, 48, 68, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold 20px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(palette.icon, sx, cy + 7);
+      ctx.restore();
+    }
+
+    function drawChest(groundY, time) {
+      const sx = CHEST_X - worldX + Math.min(180, W * 0.24);
+      if (sx < -120 || sx > W + 120) return;
+
+      const unlocked = collectedCount >= 3;
+      const pulse = unlocked && !chestOpened ? Math.sin(time * 0.01) * 4 : 0;
+
+      ctx.save();
+      if (unlocked) {
+        ctx.shadowColor = "rgba(251, 191, 36, 0.85)";
+        ctx.shadowBlur = 28;
+      }
+
+      ctx.fillStyle = unlocked ? "#b45309" : "#334155";
+      ctx.strokeStyle = unlocked ? "#fbbf24" : "#64748b";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(sx - 44, groundY - 64 - pulse, 88, 64, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(sx - 44, groundY - 38 - pulse);
+      ctx.lineTo(sx + 44, groundY - 38 - pulse);
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = unlocked ? "#fde68a" : "#94a3b8";
+      ctx.beginPath();
+      ctx.arc(sx, groundY - 38 - pulse, 10, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold 13px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(unlocked ? "ОТКРЫТЬ!" : `${collectedCount}/3`, sx, groundY - 76 - pulse);
+      ctx.restore();
+    }
+
+    function drawHeroAndDog(groundY, time) {
+      const baseX = Math.min(180, W * 0.24);
+      const activeRun = (isMoving || dashTimer > 0) && !paused && !finished;
+      const dirSign = moveDir !== 0 ? moveDir : 1;
+      const step = activeRun ? Math.sin(time * (dashTimer > 0 ? 0.032 : 0.018)) * dirSign : 0;
+      const girlBob = Math.abs(step) * 6;
+      const dogBob = Math.abs(Math.sin(time * 0.024)) * (activeRun ? 7 : 1.5);
+
+      const girlX = baseX;
+      const girlY = groundY - 62 - girlBob;
+
+      const dogX = baseX + 125;
+      const dogY = groundY - 26 - dogBob;
+
+      const handX = girlX + 26;
+      const handY = girlY + 12;
+      const collarX = dogX - 18;
+      const collarY = dogY - 8;
+
+      if (dashTimer > 0) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(251, 191, 36, 0.55)";
+        ctx.lineWidth = 3;
+        for (let i = 1; i <= 3; i++) {
+          ctx.beginPath();
+          ctx.moveTo(girlX - 24 - i * 14, girlY - 10 + i * 8);
+          ctx.lineTo(girlX - 48 - i * 18, girlY - 10 + i * 8);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.strokeStyle = "#f43f5e";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(handX, handY);
+      ctx.quadraticCurveTo((handX + collarX) / 2, Math.max(handY, collarY) + 18, collarX, collarY);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = 5;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(girlX - 6, girlY + 34);
+      ctx.lineTo(girlX - 10 - step * 10, groundY);
+      ctx.moveTo(girlX + 6, girlY + 34);
+      ctx.lineTo(girlX + 10 + step * 10, groundY);
+      ctx.stroke();
+
+      ctx.fillStyle = "#6366f1";
+      ctx.beginPath();
+      ctx.roundRect(girlX - 16, girlY + 4, 32, 34, 10);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(girlX + 12, girlY + 10);
+      ctx.lineTo(handX, handY);
+      ctx.stroke();
+
+      const r = 34;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(girlX, girlY - 18, r, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip();
+
+      if (imgLoaded) {
+        ctx.drawImage(girlImg, girlX - r, girlY - 18 - r, r * 2, r * 2);
+      } else {
+        ctx.fillStyle = "#f472b6";
+        ctx.fillRect(girlX - r, girlY - 18 - r, r * 2, r * 2);
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 24px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("★", girlX, girlY - 10);
+      }
+      ctx.restore();
+
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(girlX, girlY - 18, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      const legSwing = activeRun ? Math.sin(time * 0.028) * 8 * dirSign : 0;
+
+      ctx.strokeStyle = "#d97706";
+      ctx.lineWidth = 4.5;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(dogX - 14, dogY + 10);
+      ctx.lineTo(dogX - 16 - legSwing, groundY);
+      ctx.moveTo(dogX + 12, dogY + 10);
+      ctx.lineTo(dogX + 14 + legSwing, groundY);
+      ctx.stroke();
+
+      const tailWag = Math.sin(time * 0.03) * 8;
+      ctx.beginPath();
+      ctx.moveTo(dogX - 22, dogY - 2);
+      ctx.lineTo(dogX - 34, dogY - 16 + tailWag);
+      ctx.stroke();
+
+      ctx.fillStyle = "#f59e0b";
+      ctx.beginPath();
+      ctx.roundRect(dogX - 24, dogY - 10, 46, 24, 12);
+      ctx.fill();
+
+      ctx.fillStyle = "#f43f5e";
+      ctx.fillRect(dogX + 12, dogY - 12, 6, 18);
+
+      ctx.fillStyle = "#fbbf24";
+      ctx.beginPath();
+      ctx.arc(dogX + 24, dogY - 14, 15, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#b45309";
+      ctx.beginPath();
+      ctx.ellipse(dogX + 17, dogY - 14, 5, 10, 0.25, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#111827";
+      ctx.beginPath();
+      ctx.arc(dogX + 28, dogY - 16, 2.3, 0, Math.PI * 2);
+      ctx.arc(dogX + 38, dogY - 13, 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.font = "bold 12px sans-serif";
+      const label = "не мирса";
+      const tw = ctx.measureText(label).width + 14;
+      ctx.fillStyle = "rgba(15, 19, 38, 0.85)";
+      ctx.beginPath();
+      ctx.roundRect(dogX + 8 - tw / 2, dogY - 46, tw, 20, 8);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.7)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = "#fde68a";
+      ctx.textAlign = "center";
+      ctx.fillText(label, dogX + 8, dogY - 32);
+      ctx.restore();
+    }
+
+    function loop(time) {
+      const groundY = Math.round(H * 0.74);
+      const baseX = Math.min(180, W * 0.24);
+
+      if (dashCooldown > 0 && !paused) dashCooldown--;
+      dashBtn.style.opacity = dashCooldown > 0 ? "0.55" : "1";
+
+      if ((isMoving || dashTimer > 0) && !paused && !finished) {
+        const dir = dashTimer > 0 ? (moveDir !== 0 ? moveDir : 1) : moveDir;
+        let speed = collectedCount >= 3 ? 7.5 : 5.6;
+        if (dashTimer > 0) {
+          speed = 14.5;
+          dashTimer--;
+        }
+        worldX = Math.max(0, worldX + dir * speed);
+      }
+
+      const heroWorldX = worldX + baseX;
+      const dogWorldX = heroWorldX + 125;
+
+      for (const item of items) {
+        if (!item.collected && dogWorldX >= item.x - 15) {
+          item.collected = true;
+          collectedCount++;
+          document.getElementById(`slot-${item.index}`).classList.add(item.rarity);
+          spawnExplosion(baseX + 125, groundY - 50, item.rarity === "epic" ? 75 : 45);
+          if (item.rarity === "epic") {
+            shakeTime = 14;
+          }
+
+          if (collectedCount >= 3) {
+            document.getElementById("chestStatus").textContent = "🔓 Сундук открыт!";
+          }
+          showCardModal(item);
+          break;
+        }
+      }
+
+      if (!chestOpened && dogWorldX >= CHEST_X - 20) {
+        if (collectedCount >= 3) {
+          chestOpened = true;
+          finished = true;
+          setMoveDirection(0);
+          dashTimer = 0;
+          shakeTime = 24;
+          document.getElementById("touchControls").style.display = "none";
+
+          const chestScreenX = CHEST_X - worldX + baseX;
+          spawnExplosion(chestScreenX, groundY - 40, 180);
+
+          document.getElementById("finalTitle").textContent = CONFIG.finalTitle;
+          document.getElementById("finalMessage").textContent = CONFIG.finalMessage;
+
+          if (CONFIG.finalVideoSrc) {
+            finalVideoBox.style.display = "block";
+            if (finalVideo.getAttribute("src") !== CONFIG.finalVideoSrc) {
+              finalVideo.src = CONFIG.finalVideoSrc;
+              finalVideo.load();
+            }
+            finalVideo.currentTime = 0;
+          } else {
+            finalVideoBox.style.display = "none";
+          }
+
+          setTimeout(() => {
+            document.getElementById("finalOverlay").classList.add("active");
+            requestAnimationFrame(() => autoplayVideoElement(finalVideo));
+          }, 750);
+        } else {
+          worldX = CHEST_X - 20 - baseX - 125;
+        }
+      }
+
+      ctx.save();
+      if (shakeTime > 0) {
+        shakeTime--;
+        const dx = (Math.random() - 0.5) * 14;
+        const dy = (Math.random() - 0.5) * 14;
+        ctx.translate(dx, dy);
+      }
+
+      drawBackground(groundY);
+      items.forEach((item) => drawWorldCard(item, groundY, time));
+      drawChest(groundY, time);
+      drawHeroAndDog(groundY, time);
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.24;
+        p.life -= p.decay;
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot += 0.1);
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+        ctx.restore();
+      }
+
+      ctx.restore();
+      requestAnimationFrame(loop);
+    }
+
+    requestAnimationFrame(loop);
+  </script>
+  <script src="extras_mario.js"></script>
+</body>
+</html>
