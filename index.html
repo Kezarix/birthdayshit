@@ -334,6 +334,44 @@
       background: rgba(255, 255, 255, 0.12);
       color: #fff;
     }
+
+    @media (orientation: landscape) and (max-height: 520px) {
+      .final-card, .card-modal {
+        max-width: 560px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        align-items: center;
+        text-align: left;
+      }
+      .final-card > .final-avatar,
+      .final-card > .final-title,
+      .final-card > .final-message,
+      .final-card > .btn-row {
+        grid-column: 1;
+      }
+      .final-card > .final-video-box {
+        grid-column: 2;
+        grid-row: 1 / span 4;
+        margin-bottom: 0;
+      }
+      .final-avatar {
+        width: 54px;
+        height: 54px;
+        margin: 0 0 6px;
+      }
+      .final-title {
+        font-size: 19px;
+        margin-bottom: 6px;
+      }
+      .final-message {
+        font-size: 12.5px;
+        margin-bottom: 8px;
+      }
+      .final-video-player {
+        max-height: 210px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -531,9 +569,9 @@
       dashCooldown = 48;
       if (moveDir === 0) moveDir = 1;
       isMoving = true;
-      shakeTime = 6;
+      shakeTime = 2;
       const hx = Math.min(180, W * 0.24);
-      const gy = Math.round(H * 0.74);
+      const gy = Math.round(H * 0.78);
       spawnExplosion(hx + 50, gy - 35, 26);
     }
 
@@ -980,7 +1018,7 @@
     }
 
     function loop(time) {
-      const groundY = Math.round(H * 0.74);
+      const groundY = Math.round(H * 0.78);
       const baseX = Math.min(180, W * 0.24);
 
       if (dashCooldown > 0 && !paused) dashCooldown--;
@@ -1006,7 +1044,7 @@
           document.getElementById(`slot-${item.index}`).classList.add(item.rarity);
           spawnExplosion(baseX + 125, groundY - 50, item.rarity === "epic" ? 75 : 45);
           if (item.rarity === "epic") {
-            shakeTime = 14;
+            shakeTime = 2;
           }
 
           if (collectedCount >= 3) {
@@ -1023,7 +1061,7 @@
           finished = true;
           setMoveDirection(0);
           dashTimer = 0;
-          shakeTime = 24;
+          shakeTime = 2;
           document.getElementById("touchControls").style.display = "none";
 
           const chestScreenX = CHEST_X - worldX + baseX;
@@ -1055,8 +1093,8 @@
       ctx.save();
       if (shakeTime > 0) {
         shakeTime--;
-        const dx = (Math.random() - 0.5) * 14;
-        const dy = (Math.random() - 0.5) * 14;
+        const dx = (Math.random() - 0.5) * 4;
+        const dy = (Math.random() - 0.5) * 4;
         ctx.translate(dx, dy);
       }
 
