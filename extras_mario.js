@@ -3,7 +3,7 @@
 (() => {
   const CFG = {
     keepPhotoStage1: true,
-    maxJumpHeight: 150,
+    maxJumpHeight: 155,
     baitTriggerX: 2150,
     baitBackDistance: 145,
     baitImgSrc: "bait_prank.jpg",
@@ -14,7 +14,8 @@
     backFrames: 0,
     alertShown: false, alertTimer: 0,
     baitArmX: null, baitArrowActive: false, baitTriggered: false, baitTimer: 0,
-    lastX: 0, lastCount: 0, said: 0, done: false, ach: {}
+    lastX: 0, lastCount: 0, said: 0, done: false, ach: {},
+    jumpBuffer: 0
   };
   let coins = [], blocks = [], mobs = [], pops = [], bubble = null, toastT = 0, jy = 0, jv = 0, ac;
 
@@ -25,10 +26,10 @@
   baitImg.src = CFG.baitImgSrc;
 
   function camScale() {
-    const isPhoneLandscape = window.innerHeight <= 520 && window.innerWidth > window.innerHeight;
+    const isPhoneLandscape = window.innerHeight <= 540 && window.innerWidth > window.innerHeight;
     const isNarrow = window.innerWidth < 820;
-    if (isPhoneLandscape) return Math.max(0.64, Math.min(0.8, window.innerHeight / 500));
-    if (isNarrow) return 0.84;
+    if (isPhoneLandscape) return Math.max(0.58, Math.min(0.74, window.innerHeight / 520));
+    if (isNarrow) return 0.78;
     return 1;
   }
 
@@ -63,22 +64,23 @@
       border:2px solid #fbbf24;color:#fde68a;padding:7px 13px;border-radius:10px;font:700 12px sans-serif;pointer-events:none;
       text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.45)}
     .xrotate.show{display:block}
-    .xjoy-wrap{position:relative;width:72px;height:72px;border-radius:50%;background:rgba(18,24,48,.82);
-      border:2px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;pointer-events:auto;
-      touch-action:none;box-shadow:0 6px 16px rgba(0,0,0,.35)}
-    .xjoy-knob{width:32px;height:32px;border-radius:50%;background:linear-gradient(145deg,#fbbf24,#f59e0b);
-      border:2px solid #fff;transform:translate(0px,0px);transition:transform .04s linear;pointer-events:none}
-    .xjoy-labels{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 7px;
-      font:800 10px monospace;color:rgba(255,255,255,.45);pointer-events:none}
+    .xjoy-wrap{position:relative;width:92px;height:92px;border-radius:50%;background:rgba(18,24,48,.86);
+      border:2px solid rgba(255,255,255,.32);display:flex;align-items:center;justify-content:center;pointer-events:auto;
+      touch-action:none;box-shadow:0 8px 20px rgba(0,0,0,.42)}
+    .xjoy-knob{width:42px;height:42px;border-radius:50%;background:linear-gradient(145deg,#fbbf24,#f59e0b);
+      border:2.5px solid #fff;transform:translate(0px,0px);transition:transform .03s linear;pointer-events:none;
+      box-shadow:0 3px 10px rgba(0,0,0,.35)}
+    .xjoy-labels{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 10px;
+      font:800 12px monospace;color:rgba(255,255,255,.55);pointer-events:none}
     #finalOverlay{background:rgba(6,9,20,.45)!important;backdrop-filter:none!important}
-    @media (max-height: 520px) and (orientation: landscape) {
+    @media (max-height: 540px) and (orientation: landscape) {
       .hud{top:8px;left:10px;right:10px}
       .hud-box{padding:5px 9px;font-size:11.5px;border-radius:10px}
       .xhud{top:44px;left:10px;padding:3px 8px;font-size:11px}
-      .touch-controls{bottom:10px;left:12px;right:12px}
-      .ctrl-btn{height:44px;padding:0 12px;font-size:12.5px;border-radius:12px}
-      .xjoy-wrap{width:62px;height:62px}
-      .xjoy-knob{width:26px;height:26px}
+      .touch-controls{bottom:10px;left:14px;right:14px}
+      .ctrl-btn{height:50px;padding:0 16px;font-size:13.5px;border-radius:14px}
+      .xjoy-wrap{width:80px;height:80px}
+      .xjoy-knob{width:36px;height:36px}
       .card-modal,.final-card{max-height:94dvh;padding:12px 14px}
       .video-player{min-height:130px;max-height:165px}
       .final-video-player{max-height:155px}
@@ -116,10 +118,10 @@
   function updateJoystick(clientX) {
     const rect = joyWrap.getBoundingClientRect();
     const centerX = rect.left + rect.width / 2;
-    const maxR = 20;
+    const maxR = 26;
     const dx = Math.max(-maxR, Math.min(maxR, clientX - centerX));
     joyKnob.style.transform = `translate(${dx}px, 0px)`;
-    if (Math.abs(dx) < 6) {
+    if (Math.abs(dx) < 3) {
       setMoveDirection(0);
     } else {
       setMoveDirection(dx > 0 ? 1 : -1);
@@ -161,15 +163,28 @@
   window.addEventListener("keydown", (e) => {
     if (e.code === "Space" || ["KeyW", "KeyJ", "KeyZ", "ArrowUp"].includes(e.code)) {
       if (e.code === "Space") e.preventDefault();
-      jump();
+      requestJump();
     }
   });
 
-  canvas.addEventListener("pointerdown", (e) => {
-    if (e.target === canvas) {
-      jump();
-    }
+  document.addEventListener("pointerdown", (e) => {
+    if (paused || finished) return;
+    if (e.target.closest(".ctrl-btn, .xjoy-wrap, .overlay, .card-modal, .final-card, button")) return;
+    requestJump();
   });
+
+  function requestJump() {
+    st.jumpBuffer = 8;
+    tryJump();
+  }
+
+  function tryJump() {
+    if (paused || finished || jy > 0 || st.jumpBuffer <= 0) return;
+    st.jumpBuffer = 0;
+    jy = 0.01;
+    jv = 12.6;
+    beep(300, 700, 0.14);
+  }
 
   function toast(t) { toastEl.textContent = t; toastEl.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove("on"), 2200); }
   function award(k, t) { if (!st.ach[k]) { st.ach[k] = 1; toast("🏆 " + t); beep(523, 1046, 0.25); } }
@@ -191,18 +206,12 @@
       backFrames: 0,
       alertShown: false, alertTimer: 0,
       baitArmX: null, baitArrowActive: false, baitTriggered: false, baitTimer: 0,
-      lastX: 0, lastCount: 0, said: 0, done: false, ach: {}
+      lastX: 0, lastCount: 0, said: 0, done: false, ach: {},
+      jumpBuffer: 0
     });
     refresh();
   }
   init();
-
-  function jump() {
-    if (paused || finished || jy > 0) return;
-    jy = 0.01;
-    jv = 12.2;
-    beep(300, 700, 0.14);
-  }
 
   const CHATTER = ["Itsa me, именинница! 🎉", "Прыгай НА них, а не В них", "Сундук близко, не спеши"];
   const STAGE_SAY = ["", "Закат… 🌇", "Ночной замок впереди 🏰", "Сундук уже виден! 💰"];
@@ -219,18 +228,25 @@
     if (worldX < st.lastX - 1000) init();
     st.lastX = Math.max(st.lastX, worldX);
     if (paused) return;
+    if (st.jumpBuffer > 0) st.jumpBuffer--;
     if (bubble && --bubble.t <= 0) bubble = null;
     if (st.alertTimer > 0) st.alertTimer--;
     if (st.baitTimer > 0) st.baitTimer--;
 
     if (jy > 0 || jv > 0) {
       jy += jv;
-      jv -= 0.65;
+      jv -= 0.64;
       if (jy >= CFG.maxJumpHeight) {
         jy = CFG.maxJumpHeight;
         if (jv > 0) jv = 0;
       }
-      if (jy <= 0) { jy = 0; jv = 0; }
+      if (jy <= 0) {
+        jy = 0;
+        jv = 0;
+        tryJump();
+      }
+    } else if (st.jumpBuffer > 0) {
+      tryJump();
     }
 
     if (!finished && collectedCount === 1 && !st.alertShown && worldX >= CFG.baitTriggerX) {
@@ -270,7 +286,7 @@
     const hl = worldX - 14, hr = worldX + 75;
 
     for (const c of coins) {
-      if (!c.got && Math.abs(c.x - worldX) < 32 && c.h > jy - 8 && c.h < jy + 115) {
+      if (!c.got && Math.abs(c.x - worldX) < 34 && c.h > jy - 8 && c.h < jy + 120) {
         c.got = true; st.coins++; st.score += 50; refresh(); beep(988, 1319, 0.14);
         if (st.coins === 15) award("k15", "Охотник за монетами 🪙");
         if (st.coins === 40) award("k40", "Золотая лихорадка 💰");
@@ -278,7 +294,7 @@
     }
     for (const b of blocks) {
       if (b.bump > 0) b.bump--;
-      if (!b.used && jv > 0 && jy + 100 >= 135 && Math.abs(b.x - worldX) < 40) {
+      if (!b.used && jv > 0 && jy + 105 >= 135 && Math.abs(b.x - worldX) < 42) {
         b.used = true; b.bump = 6; jv = -2; jy = 32; st.blocks++;
         pops.push({ x: b.x, t: 28, e: "coin" });
         st.coins++; st.score += 200; beep(988, 1319, 0.14);
@@ -289,15 +305,15 @@
       if (m.gone) continue;
       if (m.sq > 0) { if (--m.sq === 0) m.gone = true; continue; }
       if (m.cd > 0) m.cd--;
-      if (sx(m.x) < vW() + 60 && sx(m.x) > -200) m.x -= 0.75;
+      if (sx(m.x) < vW() + 60 && sx(m.x) > -200) m.x -= 0.7;
 
-      const over = m.x + 14 > hl && m.x - 14 < hr;
+      const over = m.x + 15 > hl && m.x - 15 < hr;
       if (!over) continue;
 
       if (jy > 28 && jv > 0) continue;
 
       if (dashTimer > 0) squash(m);
-      else if (jv < 0 && jy > 16 && jy <= 85) { squash(m); jv = 8.5; }
+      else if (jv < 0 && jy > 14 && jy <= 90) { squash(m); jv = 8.5; }
       else if (jy <= 28 && m.cd === 0) {
         m.cd = 45;
         st.bumps++;

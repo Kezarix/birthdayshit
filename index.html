@@ -335,7 +335,7 @@
       color: #fff;
     }
 
-    @media (orientation: landscape) and (max-height: 520px) {
+    @media (orientation: landscape) and (max-height: 540px) {
       .final-card, .card-modal {
         max-width: 560px;
         display: grid;
@@ -489,10 +489,10 @@
     resize();
 
     function getViewScale() {
-      const isPhoneLandscape = window.innerHeight <= 520 && window.innerWidth > window.innerHeight;
+      const isPhoneLandscape = window.innerHeight <= 540 && window.innerWidth > window.innerHeight;
       const isNarrow = window.innerWidth < 820;
-      if (isPhoneLandscape) return Math.max(0.64, Math.min(0.8, window.innerHeight / 500));
-      if (isNarrow) return 0.84;
+      if (isPhoneLandscape) return Math.max(0.58, Math.min(0.74, window.innerHeight / 520));
+      if (isNarrow) return 0.78;
       return 1;
     }
 
