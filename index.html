@@ -546,6 +546,8 @@
 
     let items = [];
     let particles = [];
+    const blobCache = new Map();
+    const inflightFetches = new Set();
 
     const cardOverlay = document.getElementById("cardOverlay");
     const cardModal = document.getElementById("cardModal");
@@ -556,13 +558,46 @@
     const runBtn = document.getElementById("runBtn");
     const dashBtn = document.getElementById("dashBtn");
 
+    function fetchVideoToBlob(src) {
+      if (!src || blobCache.has(src) || inflightFetches.has(src) || typeof fetch !== "function") {
+        return;
+      }
+      inflightFetches.add(src);
+      fetch(src, { cache: "force-cache" })
+        .then((res) => {
+          if (!res.ok) throw new Error("Network response was not ok");
+          return res.blob();
+        })
+        .then((blob) => {
+          const objectUrl = URL.createObjectURL(blob);
+          blobCache.set(src, objectUrl);
+          if (!paused && cardVideo.getAttribute("src") === src) {
+            cardVideo.src = objectUrl;
+            cardVideo.load();
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          inflightFetches.delete(src);
+        });
+    }
+
+    function getBestVideoSrc(src) {
+      if (!src) return "";
+      return blobCache.get(src) || src;
+    }
+
     function preloadMedia() {
-      const warmup1 = document.createElement("video");
-      warmup1.src = CONFIG.cards[0]?.videoSrc || "";
-      warmup1.preload = "auto";
-      warmup1.muted = true;
-      warmup1.playsInline = true;
-      warmup1.load();
+      const firstSrc = CONFIG.cards[0]?.videoSrc;
+      if (firstSrc) {
+        fetchVideoToBlob(firstSrc);
+        const warmup1 = document.createElement("video");
+        warmup1.src = firstSrc;
+        warmup1.preload = "auto";
+        warmup1.muted = true;
+        warmup1.playsInline = true;
+        warmup1.load();
+      }
 
       setTimeout(() => {
         [CONFIG.cards[1]?.videoSrc, CONFIG.cards[2]?.videoSrc, CONFIG.finalVideoSrc]
@@ -655,6 +690,13 @@
     resetGame();
     preloadMedia();
 
+    window.addEventListener("beforeunload", () => {
+      for (const url of blobCache.values()) {
+        URL.revokeObjectURL(url);
+      }
+      blobCache.clear();
+    });
+
     window.addEventListener("keydown", (e) => {
       if (e.code === "ArrowRight" || e.code === "KeyD") {
         setMoveDirection(1);
@@ -717,12 +759,13 @@
       document.getElementById("cardText").textContent = card.text;
 
       if (card.videoSrc) {
+        const targetSrc = getBestVideoSrc(card.videoSrc);
         videoBox.classList.add("visible");
-        if (cardVideo.getAttribute("src") !== card.videoSrc) {
-          cardVideo.src = card.videoSrc;
+        if (cardVideo.getAttribute("src") !== targetSrc) {
+          cardVideo.src = targetSrc;
+          cardVideo.preload = "auto";
+          cardVideo.load();
         }
-        cardVideo.preload = "auto";
-        cardVideo.load();
         cardVideo.currentTime = 0;
         cardOverlay.classList.add("active");
         autoplayVideoElement(cardVideo);
