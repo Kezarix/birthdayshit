@@ -22,6 +22,8 @@
       width: 100vw;
       display: flex;
       flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
     }
 
     #gameCanvas {
@@ -46,9 +48,9 @@
     }
 
     .hud-box {
-      background: rgba(15, 19, 38, 0.84);
+      background: rgba(15, 19, 38, 0.86);
       backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.16);
       padding: 8px 12px;
       border-radius: 14px;
       font-weight: 700;
@@ -337,7 +339,7 @@
 
     @media (orientation: landscape) and (max-height: 540px) {
       .final-card, .card-modal {
-        max-width: 560px;
+        max-width: 580px;
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 12px;
@@ -356,17 +358,23 @@
         margin-bottom: 0;
       }
       .final-avatar {
-        width: 54px;
-        height: 54px;
+        width: 58px;
+        height: 58px;
         margin: 0 0 6px;
       }
       .final-title {
-        font-size: 19px;
+        font-size: 20px;
         margin-bottom: 6px;
       }
       .final-message {
-        font-size: 12.5px;
+        font-size: 13px;
         margin-bottom: 8px;
+      }
+      .card-title {
+        font-size: 17px;
+      }
+      .card-text {
+        font-size: 13px;
       }
       .final-video-player {
         max-height: 210px;
@@ -478,12 +486,18 @@
     };
 
     const canvas = document.getElementById("gameCanvas");
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { alpha: false });
 
-    let W = 0, H = 0;
+    let W = 0, H = 0, DPR = 1;
     function resize() {
-      W = canvas.width = window.innerWidth;
-      H = canvas.height = window.innerHeight;
+      W = window.innerWidth;
+      H = window.innerHeight;
+      DPR = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+      canvas.width = Math.round(W * DPR);
+      canvas.height = Math.round(H * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
     }
     window.addEventListener("resize", resize);
     resize();
@@ -732,9 +746,11 @@
       const y = (groundY - drawH) / 2;
 
       ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
       ctx.drawImage(stage1BgImg, x, y, drawW, drawH);
 
-      ctx.fillStyle = "rgba(8, 11, 24, 0.44)";
+      ctx.fillStyle = "rgba(8, 11, 24, 0.36)";
       ctx.fillRect(0, 0, viewW, groundY);
       ctx.restore();
     }

@@ -54,7 +54,7 @@
 
   const css = document.createElement("style");
   css.textContent = `
-    .xhud{position:fixed;top:54px;left:12px;z-index:10;background:rgba(0,0,0,.72);border:1.5px solid rgba(255,255,255,.75);
+    .xhud{position:fixed;top:54px;left:12px;z-index:10;background:rgba(0,0,0,.78);border:1.5px solid rgba(255,255,255,.82);
       padding:4px 9px;border-radius:8px;font:800 12px monospace;color:#fff;pointer-events:none;letter-spacing:.03em}
     .xtoast{position:fixed;top:54px;left:50%;transform:translate(-50%,-16px);opacity:0;transition:.25s;z-index:40;
       background:#dc2626;color:#fff;padding:7px 14px;border:2px solid #fff;border-radius:8px;font:800 12.5px monospace;
@@ -64,19 +64,19 @@
       border:2px solid #fbbf24;color:#fde68a;padding:7px 13px;border-radius:10px;font:700 12px sans-serif;pointer-events:none;
       text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.45)}
     .xrotate.show{display:block}
-    .xjoy-wrap{position:relative;width:92px;height:92px;border-radius:50%;background:rgba(18,24,48,.86);
+    .xjoy-wrap{position:relative;width:92px;height:92px;border-radius:50%;background:rgba(18,24,48,.88);
       border:2px solid rgba(255,255,255,.32);display:flex;align-items:center;justify-content:center;pointer-events:auto;
       touch-action:none;box-shadow:0 8px 20px rgba(0,0,0,.42)}
     .xjoy-knob{width:42px;height:42px;border-radius:50%;background:linear-gradient(145deg,#fbbf24,#f59e0b);
       border:2.5px solid #fff;transform:translate(0px,0px);transition:transform .03s linear;pointer-events:none;
       box-shadow:0 3px 10px rgba(0,0,0,.35)}
     .xjoy-labels{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 10px;
-      font:800 12px monospace;color:rgba(255,255,255,.55);pointer-events:none}
+      font:800 12px monospace;color:rgba(255,255,255,.6);pointer-events:none}
     #finalOverlay{background:rgba(6,9,20,.45)!important;backdrop-filter:none!important}
     @media (max-height: 540px) and (orientation: landscape) {
       .hud{top:8px;left:10px;right:10px}
-      .hud-box{padding:5px 9px;font-size:11.5px;border-radius:10px}
-      .xhud{top:44px;left:10px;padding:3px 8px;font-size:11px}
+      .hud-box{padding:5px 10px;font-size:12px;border-radius:10px}
+      .xhud{top:44px;left:10px;padding:3px 9px;font-size:11.5px}
       .touch-controls{bottom:10px;left:14px;right:14px}
       .ctrl-btn{height:50px;padding:0 16px;font-size:13.5px;border-radius:14px}
       .xjoy-wrap{width:80px;height:80px}
@@ -338,13 +338,13 @@
     const text = "незабранный важный обьект позади!";
     ctx.save();
     ctx.globalAlpha = Math.min(1, st.alertTimer / 20);
-    ctx.font = "800 12px monospace";
+    ctx.font = "800 13px monospace";
     const bw = Math.min(vW() - 24, ctx.measureText(text).width + 24);
     const bh = 28;
     const bx = (vW() - bw) / 2;
     const by = 82;
 
-    ctx.fillStyle = "rgba(185, 28, 28, 0.92)";
+    ctx.fillStyle = "rgba(185, 28, 28, 0.94)";
     ctx.strokeStyle = "#fff";
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -373,10 +373,10 @@
     ctx.strokeText("←", ax, ay);
     ctx.fillText("←", ax, ay);
 
-    ctx.font = "800 10.5px monospace";
+    ctx.font = "800 11px monospace";
     const hint = "ВЕДИ НАЗАД";
     const hw = ctx.measureText(hint).width + 12;
-    ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+    ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
     ctx.beginPath();
     ctx.roundRect(ax - hw / 2, ay - 32, hw, 17, 6);
     ctx.fill();
@@ -408,6 +408,8 @@
     const srcImg = baitImgLoaded ? baitImg : (imgLoaded ? girlImg : null);
     if (srcImg) {
       ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
       ctx.beginPath();
       ctx.roundRect(px + 3, py + 3, pw - 6, ph - 6, 7);
       ctx.clip();
@@ -515,8 +517,8 @@
   function drawBubble(g) {
     if (!bubble) return;
     ctx.save();
-    ctx.font = "bold 12px monospace";
-    const maxW = Math.min(310, vW() - 24);
+    ctx.font = "bold 13px monospace";
+    const maxW = Math.min(320, vW() - 24);
     const words = bubble.text.split(" ");
     const lines = [];
     let cur = "";
