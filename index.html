@@ -415,9 +415,8 @@
           id="cardVideo"
           class="video-player"
           controls
-          autoplay
           playsinline
-          preload="auto"
+          preload="metadata"
         ></video>
       </div>
 
@@ -437,9 +436,8 @@
           id="finalVideo"
           class="final-video-player"
           controls
-          autoplay
           playsinline
-          preload="auto"
+          preload="metadata"
         ></video>
       </div>
 
@@ -558,6 +556,28 @@
     const runBtn = document.getElementById("runBtn");
     const dashBtn = document.getElementById("dashBtn");
 
+    function preloadMedia() {
+      const warmup1 = document.createElement("video");
+      warmup1.src = CONFIG.cards[0]?.videoSrc || "";
+      warmup1.preload = "auto";
+      warmup1.muted = true;
+      warmup1.playsInline = true;
+      warmup1.load();
+
+      setTimeout(() => {
+        [CONFIG.cards[1]?.videoSrc, CONFIG.cards[2]?.videoSrc, CONFIG.finalVideoSrc]
+          .filter(Boolean)
+          .forEach((src) => {
+            const v = document.createElement("video");
+            v.src = src;
+            v.preload = "metadata";
+            v.muted = true;
+            v.playsInline = true;
+            v.load();
+          });
+      }, 1500);
+    }
+
     function setMoveDirection(dir) {
       moveDir = dir;
       isMoving = dir !== 0;
@@ -576,9 +596,9 @@
 
     function autoplayVideoElement(videoEl) {
       videoEl.muted = false;
-      const playPromise = videoEl.play();
-      if (playPromise && typeof playPromise.catch === "function") {
-        playPromise.catch(() => {
+      const p = videoEl.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {
           videoEl.muted = true;
           videoEl.play().catch(() => {});
         });
@@ -633,6 +653,7 @@
     }
 
     resetGame();
+    preloadMedia();
 
     window.addEventListener("keydown", (e) => {
       if (e.code === "ArrowRight" || e.code === "KeyD") {
@@ -699,11 +720,12 @@
         videoBox.classList.add("visible");
         if (cardVideo.getAttribute("src") !== card.videoSrc) {
           cardVideo.src = card.videoSrc;
-          cardVideo.load();
         }
+        cardVideo.preload = "auto";
+        cardVideo.load();
         cardVideo.currentTime = 0;
         cardOverlay.classList.add("active");
-        requestAnimationFrame(() => autoplayVideoElement(cardVideo));
+        autoplayVideoElement(cardVideo);
       } else {
         stopCardVideo();
         cardVideo.removeAttribute("src");
