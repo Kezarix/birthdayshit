@@ -3,7 +3,7 @@
 (() => {
   const CFG = {
     keepPhotoStage1: true,
-    maxJumpHeight: 155,
+    maxJumpHeight: 150,
     baitTriggerX: 2150,
     baitBackDistance: 145,
     baitImgSrc: "bait_prank.jpg",
@@ -24,8 +24,18 @@
   baitImg.onerror = () => { baitImgLoaded = false; };
   baitImg.src = CFG.baitImgSrc;
 
-  const heroX = () => Math.min(165, W * 0.2);
-  const gY = () => Math.round(H * 0.78);
+  function camScale() {
+    const isPhoneLandscape = window.innerHeight <= 520 && window.innerWidth > window.innerHeight;
+    const isNarrow = window.innerWidth < 820;
+    if (isPhoneLandscape) return Math.max(0.64, Math.min(0.8, window.innerHeight / 500));
+    if (isNarrow) return 0.84;
+    return 1;
+  }
+
+  const vW = () => W / camScale();
+  const vH = () => H / camScale();
+  const heroX = () => Math.min(165, vW() * 0.2);
+  const gY = () => Math.round(vH() * 0.78);
   const sx = (x) => x - worldX + heroX();
   const rnd = (a, b) => a + Math.random() * (b - a);
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -36,7 +46,7 @@
       ac = ac || new (window.AudioContext || window.webkitAudioContext)();
       const o = ac.createOscillator(), g = ac.createGain(), n = ac.currentTime;
       o.type = type; o.frequency.setValueAtTime(f1, n); o.frequency.exponentialRampToValueAtTime(f2, n + d);
-      g.gain.setValueAtTime(0.05, n); g.gain.exponentialRampToValueAtTime(0.001, n + d);
+      g.gain.setValueAtTime(0.04, n); g.gain.exponentialRampToValueAtTime(0.001, n + d);
       o.connect(g).connect(ac.destination); o.start(); o.stop(n + d);
     } catch (e) {}
   }
@@ -53,22 +63,22 @@
       border:2px solid #fbbf24;color:#fde68a;padding:7px 13px;border-radius:10px;font:700 12px sans-serif;pointer-events:none;
       text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.45)}
     .xrotate.show{display:block}
-    .xjoy-wrap{position:relative;width:74px;height:74px;border-radius:50%;background:rgba(18,24,48,.82);
+    .xjoy-wrap{position:relative;width:72px;height:72px;border-radius:50%;background:rgba(18,24,48,.82);
       border:2px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;pointer-events:auto;
       touch-action:none;box-shadow:0 6px 16px rgba(0,0,0,.35)}
-    .xjoy-knob{width:34px;height:34px;border-radius:50%;background:linear-gradient(145deg,#fbbf24,#f59e0b);
+    .xjoy-knob{width:32px;height:32px;border-radius:50%;background:linear-gradient(145deg,#fbbf24,#f59e0b);
       border:2px solid #fff;transform:translate(0px,0px);transition:transform .04s linear;pointer-events:none}
     .xjoy-labels{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 7px;
       font:800 10px monospace;color:rgba(255,255,255,.45);pointer-events:none}
     #finalOverlay{background:rgba(6,9,20,.45)!important;backdrop-filter:none!important}
-    @media (max-height: 480px) and (orientation: landscape) {
+    @media (max-height: 520px) and (orientation: landscape) {
       .hud{top:8px;left:10px;right:10px}
       .hud-box{padding:5px 9px;font-size:11.5px;border-radius:10px}
       .xhud{top:44px;left:10px;padding:3px 8px;font-size:11px}
       .touch-controls{bottom:10px;left:12px;right:12px}
       .ctrl-btn{height:44px;padding:0 12px;font-size:12.5px;border-radius:12px}
-      .xjoy-wrap{width:64px;height:64px}
-      .xjoy-knob{width:28px;height:28px}
+      .xjoy-wrap{width:62px;height:62px}
+      .xjoy-knob{width:26px;height:26px}
       .card-modal,.final-card{max-height:94dvh;padding:12px 14px}
       .video-player{min-height:130px;max-height:165px}
       .final-video-player{max-height:155px}
@@ -190,16 +200,16 @@
   function jump() {
     if (paused || finished || jy > 0) return;
     jy = 0.01;
-    jv = 12.8;
-    beep(300, 700, 0.16);
+    jv = 12.2;
+    beep(300, 700, 0.14);
   }
 
-  const CHATTER = ["Itsa me, именинница! 🎉", "Мама мия, крипы!", "Прыгай НА них, а не В них", "Сундук близко, не тормози!"];
-  const STAGE_SAY = ["", "Закат… быстрее! 🌇", "Ночной замок впереди 🏰", "Сундук уже виден! 💰"];
+  const CHATTER = ["Itsa me, именинница! 🎉", "Прыгай НА них, а не В них", "Сундук близко, не спеши"];
+  const STAGE_SAY = ["", "Закат… 🌇", "Ночной замок впереди 🏰", "Сундук уже виден! 💰"];
 
   function squash(m) {
     m.sq = 22; st.goombas++; st.score += 100;
-    spawnExplosion(sx(m.x), gY() - 20, 10); beep(200, 80, 0.1);
+    spawnExplosion(sx(m.x), gY() - 20, 8); beep(200, 80, 0.1);
     award("g1", "Топ-топ! 👣");
     if (st.goombas >= 3) award("g7", "Грибной геноцид");
     refresh();
@@ -215,7 +225,7 @@
 
     if (jy > 0 || jv > 0) {
       jy += jv;
-      jv -= 0.68;
+      jv -= 0.65;
       if (jy >= CFG.maxJumpHeight) {
         jy = CFG.maxJumpHeight;
         if (jv > 0) jv = 0;
@@ -255,12 +265,12 @@
       if (STAGE_SAY[collectedCount]) say(STAGE_SAY[collectedCount], 180, "hero");
     }
     if (isMoving || dashTimer > 0) st.said++;
-    if (st.said > 480 && !bubble && !finished) { st.said = 0; say(pick(CHATTER), 170, "hero"); }
+    if (st.said > 650 && !bubble && !finished) { st.said = 0; say(pick(CHATTER), 170, "hero"); }
 
-    const hl = worldX - 14, hr = worldX + 75, g = gY();
+    const hl = worldX - 14, hr = worldX + 75;
 
     for (const c of coins) {
-      if (!c.got && Math.abs(c.x - worldX) < 30 && c.h > jy - 8 && c.h < jy + 110) {
+      if (!c.got && Math.abs(c.x - worldX) < 32 && c.h > jy - 8 && c.h < jy + 115) {
         c.got = true; st.coins++; st.score += 50; refresh(); beep(988, 1319, 0.14);
         if (st.coins === 15) award("k15", "Охотник за монетами 🪙");
         if (st.coins === 40) award("k40", "Золотая лихорадка 💰");
@@ -268,7 +278,7 @@
     }
     for (const b of blocks) {
       if (b.bump > 0) b.bump--;
-      if (!b.used && jv > 0 && jy + 100 >= 135 && Math.abs(b.x - worldX) < 38) {
+      if (!b.used && jv > 0 && jy + 100 >= 135 && Math.abs(b.x - worldX) < 40) {
         b.used = true; b.bump = 6; jv = -2; jy = 32; st.blocks++;
         pops.push({ x: b.x, t: 28, e: "coin" });
         st.coins++; st.score += 200; beep(988, 1319, 0.14);
@@ -279,7 +289,7 @@
       if (m.gone) continue;
       if (m.sq > 0) { if (--m.sq === 0) m.gone = true; continue; }
       if (m.cd > 0) m.cd--;
-      if (sx(m.x) < W + 60 && sx(m.x) > -200) m.x -= 1.0;
+      if (sx(m.x) < vW() + 60 && sx(m.x) > -200) m.x -= 0.75;
 
       const over = m.x + 14 > hl && m.x - 14 < hr;
       if (!over) continue;
@@ -287,18 +297,18 @@
       if (jy > 28 && jv > 0) continue;
 
       if (dashTimer > 0) squash(m);
-      else if (jv < 0 && jy > 16 && jy <= 80) { squash(m); jv = 8.5; }
+      else if (jv < 0 && jy > 16 && jy <= 85) { squash(m); jv = 8.5; }
       else if (jy <= 28 && m.cd === 0) {
         m.cd = 45;
         st.bumps++;
-        m.x = Math.max(m.x, hr + 420);
+        m.x = Math.max(m.x, hr + 440);
         jv = Math.max(jv, 6);
         beep(150, 60, 0.16, "sawtooth");
 
         if (st.bumps === 1) {
-          say("я конечно хоть и животное , но даже я вижу что ты дура должна нажимать на кнопку прыжка обож", 250, "dog");
+          say("я конечно хоть и животное , но даже я вижу что ты дура должна нажимать на кнопку прыжка обож", 240, "dog");
         } else if (st.bumps === 2) {
-          say("аа я вообще дура мирса же не просто так добавил кнопку прыжка может мне уже начать её использовать", 250, "hero");
+          say("аа я вообще дура мирса же не просто так добавил кнопку прыжка может мне уже начать её использовать", 240, "hero");
         } else {
           say(pick(["Опять в него?! Кнопка прыжка там 👉", "Прыгай НА них, а не В них", "Мама мия, кнопка прыжка же есть!"]), 190, "hero");
         }
@@ -313,9 +323,9 @@
     ctx.save();
     ctx.globalAlpha = Math.min(1, st.alertTimer / 20);
     ctx.font = "800 12px monospace";
-    const bw = Math.min(W - 24, ctx.measureText(text).width + 24);
+    const bw = Math.min(vW() - 24, ctx.measureText(text).width + 24);
     const bh = 28;
-    const bx = (W - bw) / 2;
+    const bx = (vW() - bw) / 2;
     const by = 82;
 
     ctx.fillStyle = "rgba(185, 28, 28, 0.92)";
@@ -328,7 +338,7 @@
 
     ctx.fillStyle = "#fff";
     ctx.textAlign = "center";
-    ctx.fillText(text, W / 2, by + 18);
+    ctx.fillText(text, vW() / 2, by + 18);
     ctx.restore();
   }
 
@@ -366,7 +376,7 @@
   function drawBaitPopup() {
     if (st.baitTimer <= 0) return;
     const pw = 152, ph = 96;
-    const px = Math.min(W - pw - 14, heroX() + 16);
+    const px = Math.min(vW() - pw - 14, heroX() + 16);
     const py = Math.max(86, gY() - 210);
 
     ctx.save();
@@ -421,11 +431,11 @@
     for (const c of coins) {
       if (c.got) continue;
       const x = sx(c.x);
-      if (x > -20 && x < W + 20) coinSprite(x, g - c.h, t, c.ph);
+      if (x > -20 && x < vW() + 20) coinSprite(x, g - c.h, t, c.ph);
     }
     for (const b of blocks) {
       const x = sx(b.x);
-      if (x < -30 || x > W + 30) continue;
+      if (x < -30 || x > vW() + 30) continue;
       const y = g - 156 - (b.bump > 0 ? 5 : 0);
       ctx.save();
       ctx.fillStyle = b.used ? "#8b5a2b" : "#fc9838"; ctx.fillRect(x - 17, y, 34, 34);
@@ -442,7 +452,7 @@
     for (const m of mobs) {
       if (m.gone) continue;
       const x = sx(m.x);
-      if (x > -40 && x < W + 40) goomba(x, g, m, t);
+      if (x > -40 && x < vW() + 40) goomba(x, g, m, t);
     }
   }
 
@@ -450,38 +460,38 @@
     const photo = CFG.keepPhotoStage1 && collectedCount === 0 && stage1BgLoaded;
     const stage = Math.min(collectedCount, 2);
     if (!photo) {
-      ctx.fillStyle = ["#5c94fc", "#fc9838", "#1a1030"][stage]; ctx.fillRect(0, 0, W, g);
+      ctx.fillStyle = ["#5c94fc", "#fc9838", "#1a1030"][stage]; ctx.fillRect(0, 0, vW(), g);
       ctx.fillStyle = "#fffd";
       for (let i = 0; i < 6; i++) {
-        const x = mod(i * 300 - worldX * 0.15, W + 300) - 150, y = 42 + (i % 3) * 35;
+        const x = mod(i * 300 - worldX * 0.15, vW() + 300) - 150, y = 42 + (i % 3) * 35;
         ctx.beginPath(); ctx.arc(x, y, 18, 0, 7); ctx.arc(x + 22, y - 8, 24, 0, 7); ctx.arc(x + 48, y, 18, 0, 7); ctx.fill();
       }
       for (let i = 0; i < 5; i++) {
-        const x = mod(i * 420 - worldX * 0.3, W + 420) - 200, r = 65 + (i % 2) * 30;
+        const x = mod(i * 420 - worldX * 0.3, vW() + 420) - 200, r = 65 + (i % 2) * 30;
         ctx.fillStyle = ["#00a800", "#a8a800", "#006800"][stage];
         ctx.beginPath(); ctx.arc(x, g, r, Math.PI, 0); ctx.fill();
         ctx.fillStyle = "#000"; ctx.fillRect(x - 12, g - r * 0.55, 4, 12); ctx.fillRect(x + 8, g - r * 0.55, 4, 12);
       }
     }
     const cx = sx(CHEST_X + 320);
-    if (cx > -120 && cx < W + 120) {
+    if (cx > -120 && cx < vW() + 120) {
       ctx.fillStyle = "#9c6b3f"; ctx.fillRect(cx - 56, g - 96, 112, 96);
       for (let i = 0; i < 4; i++) ctx.fillRect(cx - 56 + i * 32, g - 114, 18, 18);
       ctx.fillStyle = "#000"; ctx.beginPath(); ctx.arc(cx, g - 36, 20, Math.PI, 0); ctx.fillRect(cx - 20, g - 36, 40, 36); ctx.fill();
       ctx.fillStyle = "#fbbf24"; ctx.fillRect(cx - 2, g - 155, 4, 40); ctx.fillStyle = "#e52521"; ctx.fillRect(cx + 2, g - 155, 22, 12);
     }
     for (let i = 0; i < 6; i++) {
-      const x = mod(i * 330 - worldX, W + 330) - 100;
+      const x = mod(i * 330 - worldX, vW() + 330) - 100;
       ctx.fillStyle = "#00a800";
       ctx.beginPath(); ctx.arc(x, g, 16, Math.PI, 0); ctx.arc(x + 24, g, 22, Math.PI, 0); ctx.arc(x + 48, g, 16, Math.PI, 0); ctx.fill();
     }
-    ctx.fillStyle = "#c84c0c"; ctx.fillRect(0, g, W, H - g);
-    ctx.fillStyle = "#fc9838"; ctx.fillRect(0, g, W, 4);
+    ctx.fillStyle = "#c84c0c"; ctx.fillRect(0, g, vW(), vH() - g);
+    ctx.fillStyle = "#fc9838"; ctx.fillRect(0, g, vW(), 4);
     ctx.strokeStyle = "#000"; ctx.lineWidth = 2; ctx.beginPath();
-    for (let r = 0; r * 28 < H - g + 28; r++) {
+    for (let r = 0; r * 28 < vH() - g + 28; r++) {
       const y = g + r * 28;
-      ctx.moveTo(0, y); ctx.lineTo(W, y);
-      for (let x = mod(-worldX, 64) - 64 + (r % 2) * 32; x < W + 64; x += 64) { ctx.moveTo(x, y); ctx.lineTo(x, y + 28); }
+      ctx.moveTo(0, y); ctx.lineTo(vW(), y);
+      for (let x = mod(-worldX, 64) - 64 + (r % 2) * 32; x < vW() + 64; x += 64) { ctx.moveTo(x, y); ctx.lineTo(x, y + 28); }
     }
     ctx.stroke();
   }
@@ -490,7 +500,7 @@
     if (!bubble) return;
     ctx.save();
     ctx.font = "bold 12px monospace";
-    const maxW = Math.min(310, W - 24);
+    const maxW = Math.min(310, vW() - 24);
     const words = bubble.text.split(" ");
     const lines = [];
     let cur = "";
@@ -510,7 +520,7 @@
     const h = lines.length * lineH + 9;
     const x = bubble.who === "dog" ? heroX() + 115 : heroX();
     const baseY = bubble.who === "dog" ? g - 84 : g - 122;
-    const bx = Math.max(w / 2 + 8, Math.min(W - w / 2 - 8, x));
+    const bx = Math.max(w / 2 + 8, Math.min(vW() - w / 2 - 8, x));
     const by = Math.max(h + 18, baseY);
 
     ctx.globalAlpha = Math.min(1, bubble.t / 20);
@@ -537,13 +547,33 @@
   }
 
   const _bg = drawBackground, _ch = drawChest, _hd = drawHeroAndDog;
-  drawBackground = function (g) { _bg(g); scene(g); };
-  drawChest = function (g, t) { _ch(g, t); update(); drawWorld(g, t); };
+  drawBackground = function (g) {
+    const s = camScale();
+    ctx.save();
+    ctx.scale(s, s);
+    _bg(g);
+    scene(g);
+    ctx.restore();
+  };
+  drawChest = function (g, t) {
+    const s = camScale();
+    ctx.save();
+    ctx.scale(s, s);
+    _ch(g, t);
+    update();
+    drawWorld(g, t);
+    ctx.restore();
+  };
   drawHeroAndDog = function (g, t) {
+    const s = camScale();
+    ctx.save();
+    ctx.scale(s, s);
     if (jy > 0) {
       ctx.save(); ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.beginPath();
       ctx.ellipse(heroX() + 58, g + 3, 72 - jy * 0.25, 5, 0, 0, 7); ctx.fill(); ctx.restore();
     }
-    _hd(g - jy, t); drawBaitArrow(g - jy, t); drawBubble(g - jy); drawBaitPopup(); drawBaitPopupBanner(); finale();
+    _hd(g - jy, t); drawBaitArrow(g - jy, t); drawBubble(g - jy); drawBaitPopup(); drawBaitPopupBanner();
+    ctx.restore();
+    finale();
   };
 })();
