@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>С Днём Рождения!</title>
+  <title>ыаыа</title>
   <style>
     * {
       box-sizing: border-box;
@@ -498,7 +498,7 @@
           controls
           playsinline
           webkit-playsinline
-          preload="auto"
+          preload="metadata"
         ></video>
       </div>
 
@@ -519,7 +519,7 @@
           controls
           playsinline
           webkit-playsinline
-          preload="auto"
+          preload="metadata"
         ></video>
       </div>
 
@@ -531,7 +531,6 @@
   </div>
 
   <script>
-    // roundRect для старых телефонов (iOS < 16 и т.п.)
     if (!CanvasRenderingContext2D.prototype.roundRect) {
       CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
         r = Math.min(typeof r === "number" ? r : (r && r[0]) || 0, w / 2, h / 2);
@@ -548,11 +547,9 @@
       photoSrc: "photo.jpg",
       stage1BgSrc: "",
 
-      // ЗВУК НОЧИ: файл лежит рядом с index.html (только .mp3, имя строчными буквами)
       nightAudioSrc: "night_sound.mp3",
       nightAudioMaxSec: 7,
       nightPhrase: "ты не бойся ночи ведь я рядом",
-      // После какой карточки включать ночную сцену со звуком (1, 2 или 3):
       nightTriggerCard: 2,
 
       cards: [
@@ -600,10 +597,8 @@
 
     function resize() {
       const vp = getViewportSize();
-      // на больших экранах ограничиваем плотность — меньше пикселей, быстрее
       const maxDpr = vp.width * vp.height > 700000 ? 1.5 : 2;
       const dpr = Math.min(maxDpr, Math.max(1, window.devicePixelRatio || 1));
-      // не пересоздаём canvas, если размер не поменялся (адресная строка на телефоне)
       if (vp.width === lastW && vp.height === lastH && dpr === lastDPR) return;
       lastW = vp.width; lastH = vp.height; lastDPR = dpr;
       W = vp.width;
@@ -681,8 +676,6 @@
 
     let items = [];
     var particles = [];
-    const blobCache = new Map();
-    const inflightFetches = new Set();
     const warmupVideos = new Map();
 
     const cardOverlay = document.getElementById("cardOverlay");
@@ -702,7 +695,6 @@
       isMoving = moveDir !== 0;
     }
 
-    // ---------- Кэш светящихся спрайтов (вместо дорогого shadowBlur и градиентов каждый кадр) ----------
     const glowCache = {};
     function glowSprite(rgb, r) {
       const key = rgb + "|" + r;
@@ -720,7 +712,6 @@
       return c;
     }
 
-    // ---------- ЗВУК ----------
     const nightAudio = new Audio();
     nightAudio.preload = "auto";
     nightAudio.volume = 1;
@@ -732,8 +723,6 @@
       } catch (_) {}
     }
 
-    // «Прогрев» звука при первом касании: после этого браузер/iOS разрешает
-    // включить night_sound сам, в нужный момент, у любого игрока.
     function primeNightAudio() {
       if (nightPrimed || !CONFIG.nightAudioSrc || nightOverlay.classList.contains("active")) return;
       nightPrimed = true;
@@ -783,7 +772,6 @@
       primeNightAudio();
     }
 
-    // Любое первое касание/клик/клавиша (даже по джойстику) разблокирует звук
     ["pointerdown", "touchstart", "touchend", "click", "keydown"].forEach((ev) => {
       window.addEventListener(ev, unlockAudioOnGesture, { capture: true, passive: true });
     });
@@ -869,7 +857,6 @@
     }
 
     nightAudio.addEventListener("playing", () => {
-      // игнорируем «прогревочное» воспроизведение — реагируем только во время ночной сцены
       if (!nightOverlay.classList.contains("active")) return;
       nightAudioPlaying = true;
       if (nightFallbackTimer) {
@@ -887,8 +874,6 @@
       }
     });
 
-    // Основной путь: mp3 заранее декодируется в память и играет через WebAudio —
-    // это стартует мгновенно и надёжно на телефонах после первого касания.
     function loadNightBuffer() {
       if (!CONFIG.nightAudioSrc || nightBuffer || typeof fetch !== "function") return;
       fetch(CONFIG.nightAudioSrc)
@@ -938,7 +923,6 @@
 
       if (playNightBuffer()) return;
 
-      // даём файлу время подгрузиться на медленном интернете, и только потом включаем запасной звук
       nightFallbackTimer = setTimeout(() => {
         if (!nightAudioPlaying && nightOverlay.classList.contains("active")) {
           playFallbackNightSound();
@@ -994,34 +978,16 @@
     }
 
     // ---------- ВИДЕО ----------
-    function fetchVideoToBlob(src) {
-      if (!src || blobCache.has(src) || inflightFetches.has(src) || typeof fetch !== "function") {
-        return;
+    let videoWaitTimer = null;
+
+    function clearVideoWaitTimer() {
+      if (videoWaitTimer) {
+        clearTimeout(videoWaitTimer);
+        videoWaitTimer = null;
       }
-      inflightFetches.add(src);
-      fetch(src, { cache: "force-cache" })
-        .then((res) => {
-          if (!res.ok) throw new Error("Network response was not ok");
-          return res.blob();
-        })
-        .then((blob) => {
-          const objectUrl = URL.createObjectURL(blob);
-          blobCache.set(src, objectUrl);
-          if (cardVideo.getAttribute("data-orig-src") === src && cardVideo.paused && cardVideo.currentTime === 0) {
-            cardVideo.src = objectUrl;
-            cardVideo.load();
-            if (cardOverlay.classList.contains("active")) {
-              autoplayVideoElement(cardVideo);
-            }
-          }
-        })
-        .catch(() => {})
-        .finally(() => {
-          inflightFetches.delete(src);
-        });
     }
 
-    function warmVideoElement(src, preloadMode = "auto") {
+    function warmVideoElement(src, preloadMode = "metadata") {
       if (!src || warmupVideos.has(src)) return;
       const v = document.createElement("video");
       v.src = src;
@@ -1034,30 +1000,28 @@
     }
 
     function getBestVideoSrc(src) {
-      if (!src) return "";
-      return blobCache.get(src) || src;
+      return src || "";
     }
 
     function preloadMedia() {
       loadNightBuffer();
       const firstSrc = CONFIG.cards[0]?.videoSrc;
       if (firstSrc) {
-        warmVideoElement(firstSrc, "auto");
-        fetchVideoToBlob(firstSrc);
+        warmVideoElement(firstSrc, "metadata");
       }
 
       setTimeout(() => {
         const rest = [CONFIG.cards[1]?.videoSrc, CONFIG.cards[2]?.videoSrc, CONFIG.finalVideoSrc].filter(Boolean);
         rest.forEach((src, i) => {
           setTimeout(() => {
-            warmVideoElement(src, "auto");
-            if (i === 0) fetchVideoToBlob(src);
-          }, i * 500);
+            warmVideoElement(src, "metadata");
+          }, i * 400);
         });
-      }, 900);
+      }, 800);
     }
 
     function stopCardVideo() {
+      clearVideoWaitTimer();
       cardVideo.pause();
       try { cardVideo.currentTime = 0; } catch (_) {}
     }
@@ -1080,19 +1044,32 @@
     }
 
     cardVideo.addEventListener("loadeddata", () => {
+      clearVideoWaitTimer();
       videoStatus.classList.add("hidden");
       if (cardOverlay.classList.contains("active") && cardVideo.paused) {
         autoplayVideoElement(cardVideo);
       }
     });
     cardVideo.addEventListener("playing", () => {
+      clearVideoWaitTimer();
       videoStatus.classList.add("hidden");
     });
     cardVideo.addEventListener("waiting", () => {
       if (cardVideo.readyState < 3) {
         videoStatus.textContent = "Подгружаю кадры...";
         videoStatus.classList.remove("hidden");
+        clearVideoWaitTimer();
+        videoWaitTimer = setTimeout(() => {
+          if (cardOverlay.classList.contains("active") && cardVideo.readyState < 2) {
+            videoStatus.textContent = "Не удалось декодировать видео на телефоне";
+          }
+        }, 4500);
       }
+    });
+    cardVideo.addEventListener("error", () => {
+      clearVideoWaitTimer();
+      videoStatus.textContent = "Ошибка загрузки/кодека видео";
+      videoStatus.classList.remove("hidden");
     });
 
     function triggerDash() {
@@ -1144,13 +1121,6 @@
 
     resetGame();
     preloadMedia();
-
-    window.addEventListener("beforeunload", () => {
-      for (const url of blobCache.values()) {
-        URL.revokeObjectURL(url);
-      }
-      blobCache.clear();
-    });
 
     window.addEventListener("keydown", (e) => {
       if (e.code === "ArrowRight" || e.code === "KeyD") setMoveDirection(1);
@@ -1225,8 +1195,7 @@
       if (card.videoSrc) {
         const nextCard = CONFIG.cards[card.index + 1];
         if (nextCard?.videoSrc) {
-          warmVideoElement(nextCard.videoSrc, "auto");
-          fetchVideoToBlob(nextCard.videoSrc);
+          warmVideoElement(nextCard.videoSrc, "metadata");
         }
 
         const targetSrc = getBestVideoSrc(card.videoSrc);
@@ -1240,6 +1209,12 @@
           cardVideo.src = targetSrc;
           cardVideo.preload = "auto";
           cardVideo.load();
+          clearVideoWaitTimer();
+          videoWaitTimer = setTimeout(() => {
+            if (cardOverlay.classList.contains("active") && cardVideo.readyState < 2) {
+              videoStatus.textContent = "Не удалось декодировать видео на телефоне";
+            }
+          }, 4500);
         } else {
           videoStatus.classList.add("hidden");
         }
@@ -1260,7 +1235,6 @@
       unlockAudioOnGesture();
       stopCardVideo();
       cardOverlay.classList.remove("active");
-      // ночная сцена + night_sound включаются у ВСЕХ, кто забрал нужную карточку
       if (collectedCount === CONFIG.nightTriggerCard && !nightCutscenePlayed) {
         triggerAfterSecondCardNight();
       } else {
@@ -1606,9 +1580,6 @@
       ctx.restore();
     }
 
-    // ---------- ГЛАВНЫЙ ЦИКЛ ----------
-    // Логика идёт ровно 60 раз в секунду на любом экране (на 90/120 Гц телефонах
-    // игра больше не ускоряется и не жжёт батарею).
     const TICK_MS = 1000 / 60;
     let lastFrameTime = 0;
     let tickAcc = 0;
