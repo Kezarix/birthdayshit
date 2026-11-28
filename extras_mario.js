@@ -1,4 +1,4 @@
-// extras_mario.js — Марио-надстройка. Вместо extras.js. Подключить ПОСЛЕ основного <script>:
+// extras_mario.js — Марио-надстройка. Подключается ПОСЛЕ основного <script>:
 // <script src="extras_mario.js"></script>
 (() => {
   const CFG = {
@@ -17,7 +17,7 @@
     lastX: 0, lastCount: 0, said: 0, done: false, ach: {},
     jumpBuffer: 0
   };
-  let coins = [], blocks = [], mobs = [], pops = [], bubble = null, toastT = 0, jy = 0, jv = 0, ac;
+  let coins = [], blocks = [], mobs = [], pops = [], bubble = null, toastT = 0, jy = 0, jv = 0;
 
   const baitImg = new Image();
   let baitImgLoaded = false;
@@ -25,11 +25,13 @@
   baitImg.onerror = () => { baitImgLoaded = false; };
   baitImg.src = CFG.baitImgSrc;
 
+  // Масштаб камеры: подстраивается под вертикальный и горизонтальный телефон
   function camScale() {
-    const isPhoneLandscape = window.innerHeight <= 540 && window.innerWidth > window.innerHeight;
-    const isNarrow = window.innerWidth < 820;
+    const portrait = window.innerHeight > window.innerWidth;
+    const isPhoneLandscape = !portrait && window.innerHeight <= 540;
+    if (portrait && window.innerWidth < 820) return Math.max(0.62, Math.min(0.85, window.innerWidth / 500));
     if (isPhoneLandscape) return Math.max(0.58, Math.min(0.74, window.innerHeight / 520));
-    if (isNarrow) return 0.78;
+    if (window.innerWidth < 820) return 0.78;
     return 1;
   }
 
@@ -44,7 +46,11 @@
 
   function beep(f1, f2, d = 0.12, type = "square") {
     try {
-      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!sharedAudioCtx) sharedAudioCtx = new AC(); // общий контекст с основным скриптом
+      const ac = sharedAudioCtx;
+      if (ac.state === "suspended") ac.resume().catch(() => {});
       const o = ac.createOscillator(), g = ac.createGain(), n = ac.currentTime;
       o.type = type; o.frequency.setValueAtTime(f1, n); o.frequency.exponentialRampToValueAtTime(f2, n + d);
       g.gain.setValueAtTime(0.04, n); g.gain.exponentialRampToValueAtTime(0.001, n + d);
@@ -54,33 +60,43 @@
 
   const css = document.createElement("style");
   css.textContent = `
-    .xhud{position:fixed;top:54px;left:12px;z-index:10;background:rgba(0,0,0,.78);border:1.5px solid rgba(255,255,255,.82);
+    .xhud{position:fixed;top:calc(54px + env(safe-area-inset-top,0px));left:calc(12px + env(safe-area-inset-left,0px));z-index:10;background:rgba(0,0,0,.78);border:1.5px solid rgba(255,255,255,.82);
       padding:4px 9px;border-radius:8px;font:800 12px monospace;color:#fff;pointer-events:none;letter-spacing:.03em}
-    .xtoast{position:fixed;top:54px;left:50%;transform:translate(-50%,-16px);opacity:0;transition:.25s;z-index:40;
+    .xtoast{position:fixed;top:calc(54px + env(safe-area-inset-top,0px));left:50%;transform:translate(-50%,-16px);opacity:0;transition:.25s;z-index:40;
       background:#dc2626;color:#fff;padding:7px 14px;border:2px solid #fff;border-radius:8px;font:800 12.5px monospace;
-      pointer-events:none;white-space:nowrap}
+      pointer-events:none;max-width:94vw;white-space:normal;text-align:center}
     .xtoast.on{opacity:1;transform:translate(-50%,0)}
-    .xrotate{display:none;position:fixed;top:92px;left:50%;transform:translateX(-50%);z-index:25;background:rgba(15,23,42,.92);
-      border:2px solid #fbbf24;color:#fde68a;padding:7px 13px;border-radius:10px;font:700 12px sans-serif;pointer-events:none;
-      text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.45)}
-    .xrotate.show{display:block}
-    .xjoy-wrap{position:relative;width:92px;height:92px;border-radius:50%;background:rgba(18,24,48,.88);
-      border:2px solid rgba(255,255,255,.32);display:flex;align-items:center;justify-content:center;pointer-events:auto;
+
+    /* Джойстик слева — увеличенный, с расширенной зоной нажатия */
+    .xjoy-wrap{position:relative;width:116px;height:116px;border-radius:50%;background:rgba(18,24,48,.88);
+      border:2px solid rgba(255,255,255,.34);display:flex;align-items:center;justify-content:center;pointer-events:auto;
       touch-action:none;box-shadow:0 8px 20px rgba(0,0,0,.42)}
-    .xjoy-knob{width:42px;height:42px;border-radius:50%;background:linear-gradient(145deg,#fbbf24,#f59e0b);
-      border:2.5px solid #fff;transform:translate(0px,0px);transition:transform .03s linear;pointer-events:none;
+    .xjoy-wrap::before{content:"";position:absolute;inset:-20px;border-radius:50%}
+    .xjoy-knob{width:54px;height:54px;border-radius:50%;background:linear-gradient(145deg,#fbbf24,#f59e0b);
+      border:2.5px solid #fff;transform:translate(0px,0px);pointer-events:none;will-change:transform;
       box-shadow:0 3px 10px rgba(0,0,0,.35)}
-    .xjoy-labels{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 10px;
-      font:800 12px monospace;color:rgba(255,255,255,.6);pointer-events:none}
-    #finalOverlay{background:rgba(6,9,20,.45)!important;backdrop-filter:none!important}
-    @media (max-height: 540px) and (orientation: landscape) {
+    .xjoy-labels{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 12px;
+      font:800 14px monospace;color:rgba(255,255,255,.6);pointer-events:none}
+
+    /* Правая группа: Прыжок + Рывок */
+    .xright{display:flex;align-items:flex-end;gap:12px;pointer-events:none}
+    .ctrl-btn.xjump{width:78px;height:78px;padding:0;border-radius:50%;font-size:13px;flex-direction:column;line-height:1.1;
+      background:rgba(34,197,94,.3);border-color:rgba(134,239,172,.85);color:#bbf7d0}
+    .ctrl-btn.xjump:active,.ctrl-btn.xjump.active{background:rgba(34,197,94,.65);border-color:#bbf7d0}
+    .ctrl-btn.dash{height:60px;min-width:96px}
+
+    #finalOverlay{background:rgba(6,9,20,.45)!important}
+
+    @media (orientation: landscape) and (max-height: 540px) {
       .hud{top:8px;left:10px;right:10px}
       .hud-box{padding:5px 10px;font-size:12px;border-radius:10px}
       .xhud{top:44px;left:10px;padding:3px 9px;font-size:11.5px}
       .touch-controls{bottom:10px;left:14px;right:14px}
       .ctrl-btn{height:50px;padding:0 16px;font-size:13.5px;border-radius:14px}
-      .xjoy-wrap{width:80px;height:80px}
-      .xjoy-knob{width:36px;height:36px}
+      .ctrl-btn.dash{height:52px;min-width:90px}
+      .ctrl-btn.xjump{width:66px;height:66px;padding:0}
+      .xjoy-wrap{width:98px;height:98px}
+      .xjoy-knob{width:46px;height:46px}
       .card-modal,.final-card{max-height:94dvh;padding:12px 14px}
       .video-player{min-height:130px;max-height:165px}
       .final-video-player{max-height:155px}
@@ -89,28 +105,26 @@
 
   const hud = Object.assign(document.createElement("div"), { className: "xhud" });
   const toastEl = Object.assign(document.createElement("div"), { className: "xtoast" });
-  const rotateEl = Object.assign(document.createElement("div"), {
-    className: "xrotate",
-    textContent: "🔄 Поверни телефон горизонтально — так удобнее играть!"
-  });
-  document.body.append(hud, toastEl, rotateEl);
+  document.body.append(hud, toastEl);
 
-  function checkOrientation() {
-    const isPortraitPhone = window.innerHeight > window.innerWidth && window.innerWidth < 768;
-    rotateEl.classList.toggle("show", isPortraitPhone);
-  }
-  window.addEventListener("resize", checkOrientation);
-  window.addEventListener("orientationchange", checkOrientation);
-  checkOrientation();
-
+  // ---------- Управление ----------
   const touchControls = document.getElementById("touchControls");
   if (runBtn) runBtn.style.display = "none";
 
   const joyWrap = document.createElement("div");
   joyWrap.className = "xjoy-wrap";
   joyWrap.innerHTML = `<div class="xjoy-labels"><span>◀</span><span>▶</span></div><div class="xjoy-knob" id="joyKnob"></div>`;
-  touchControls.insertBefore(joyWrap, dashBtn);
+  touchControls.prepend(joyWrap);
   const joyKnob = document.getElementById("joyKnob");
+
+  const rightGroup = document.createElement("div");
+  rightGroup.className = "xright";
+  const jumpBtn = document.createElement("button");
+  jumpBtn.type = "button";
+  jumpBtn.className = "ctrl-btn xjump";
+  jumpBtn.innerHTML = "⤒<span>Прыжок</span>";
+  rightGroup.append(jumpBtn, dashBtn);
+  touchControls.append(rightGroup);
 
   let joyPointerId = null;
   window._joyActive = false;
@@ -118,14 +132,11 @@
   function updateJoystick(clientX) {
     const rect = joyWrap.getBoundingClientRect();
     const centerX = rect.left + rect.width / 2;
-    const maxR = 26;
+    const maxR = Math.max(10, (rect.width - joyKnob.offsetWidth) / 2);
     const dx = Math.max(-maxR, Math.min(maxR, clientX - centerX));
     joyKnob.style.transform = `translate(${dx}px, 0px)`;
-    if (Math.abs(dx) < 3) {
-      setMoveDirection(0);
-    } else {
-      setMoveDirection(dx > 0 ? 1 : -1);
-    }
+    if (Math.abs(dx) < maxR * 0.22) setMoveDirection(0);
+    else setMoveDirection(dx > 0 ? 1 : -1);
   }
 
   function resetJoystick() {
@@ -136,29 +147,39 @@
   }
 
   joyWrap.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
     e.stopPropagation();
     joyPointerId = e.pointerId;
     window._joyActive = true;
-    joyWrap.setPointerCapture(e.pointerId);
+    try { joyWrap.setPointerCapture(e.pointerId); } catch (_) {}
     updateJoystick(e.clientX);
   });
-
   joyWrap.addEventListener("pointermove", (e) => {
     if (e.pointerId !== joyPointerId) return;
     e.stopPropagation();
     updateJoystick(e.clientX);
   });
-
   joyWrap.addEventListener("pointerup", (e) => {
-    if (e.pointerId === joyPointerId) {
-      e.stopPropagation();
-      resetJoystick();
-    }
+    if (e.pointerId === joyPointerId) { e.stopPropagation(); resetJoystick(); }
   });
-
   joyWrap.addEventListener("pointercancel", (e) => {
     if (e.pointerId === joyPointerId) resetJoystick();
   });
+  joyWrap.addEventListener("lostpointercapture", (e) => {
+    if (e.pointerId === joyPointerId) resetJoystick();
+  });
+
+  // Прыжок: кнопка, клавиши, тап по экрану
+  jumpBtn.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    jumpBtn.classList.add("active");
+    requestJump();
+  });
+  const jumpRelease = () => jumpBtn.classList.remove("active");
+  jumpBtn.addEventListener("pointerup", jumpRelease);
+  jumpBtn.addEventListener("pointercancel", jumpRelease);
+  jumpBtn.addEventListener("pointerleave", jumpRelease);
 
   window.addEventListener("keydown", (e) => {
     if (e.code === "Space" || ["KeyW", "KeyJ", "KeyZ", "ArrowUp"].includes(e.code)) {
@@ -189,8 +210,10 @@
   function toast(t) { toastEl.textContent = t; toastEl.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove("on"), 2200); }
   function award(k, t) { if (!st.ach[k]) { st.ach[k] = 1; toast("🏆 " + t); beep(523, 1046, 0.25); } }
   function say(text, ms = 200, who = "hero") { bubble = { text, t: ms, who }; }
+  let lastHud = "";
   function refresh() {
-    hud.textContent = `🪙×${String(st.coins).padStart(2, "0")}  👾×${st.goombas}  ⭐${String(st.score).padStart(6, "0")}`;
+    const s = `🪙×${String(st.coins).padStart(2, "0")}  👾×${st.goombas}  ⭐${String(st.score).padStart(6, "0")}`;
+    if (s !== lastHud) { lastHud = s; hud.textContent = s; }
   }
 
   function init() {
@@ -474,16 +497,22 @@
     }
   }
 
+  const photoMode = () => CFG.keepPhotoStage1 && collectedCount === 0 && stage1BgLoaded;
+
   function scene(g) {
-    const photo = CFG.keepPhotoStage1 && collectedCount === 0 && stage1BgLoaded;
+    const photo = photoMode();
     const stage = Math.min(collectedCount, 2);
     if (!photo) {
       ctx.fillStyle = ["#5c94fc", "#fc9838", "#1a1030"][stage]; ctx.fillRect(0, 0, vW(), g);
       ctx.fillStyle = "#fffd";
+      ctx.beginPath();
       for (let i = 0; i < 6; i++) {
         const x = mod(i * 300 - worldX * 0.15, vW() + 300) - 150, y = 42 + (i % 3) * 35;
-        ctx.beginPath(); ctx.arc(x, y, 18, 0, 7); ctx.arc(x + 22, y - 8, 24, 0, 7); ctx.arc(x + 48, y, 18, 0, 7); ctx.fill();
+        ctx.moveTo(x + 18, y); ctx.arc(x, y, 18, 0, 7);
+        ctx.moveTo(x + 46, y - 8); ctx.arc(x + 22, y - 8, 24, 0, 7);
+        ctx.moveTo(x + 66, y); ctx.arc(x + 48, y, 18, 0, 7);
       }
+      ctx.fill();
       for (let i = 0; i < 5; i++) {
         const x = mod(i * 420 - worldX * 0.3, vW() + 420) - 200, r = 65 + (i % 2) * 30;
         ctx.fillStyle = ["#00a800", "#a8a800", "#006800"][stage];
@@ -498,11 +527,15 @@
       ctx.fillStyle = "#000"; ctx.beginPath(); ctx.arc(cx, g - 36, 20, Math.PI, 0); ctx.fillRect(cx - 20, g - 36, 40, 36); ctx.fill();
       ctx.fillStyle = "#fbbf24"; ctx.fillRect(cx - 2, g - 155, 4, 40); ctx.fillStyle = "#e52521"; ctx.fillRect(cx + 2, g - 155, 22, 12);
     }
+    ctx.fillStyle = "#00a800";
+    ctx.beginPath();
     for (let i = 0; i < 6; i++) {
       const x = mod(i * 330 - worldX, vW() + 330) - 100;
-      ctx.fillStyle = "#00a800";
-      ctx.beginPath(); ctx.arc(x, g, 16, Math.PI, 0); ctx.arc(x + 24, g, 22, Math.PI, 0); ctx.arc(x + 48, g, 16, Math.PI, 0); ctx.fill();
+      ctx.moveTo(x + 16, g); ctx.arc(x, g, 16, 0, Math.PI, true);
+      ctx.moveTo(x + 46, g); ctx.arc(x + 24, g, 22, 0, Math.PI, true);
+      ctx.moveTo(x + 64, g); ctx.arc(x + 48, g, 16, 0, Math.PI, true);
     }
+    ctx.fill();
     ctx.fillStyle = "#c84c0c"; ctx.fillRect(0, g, vW(), vH() - g);
     ctx.fillStyle = "#fc9838"; ctx.fillRect(0, g, vW(), 4);
     ctx.strokeStyle = "#000"; ctx.lineWidth = 2; ctx.beginPath();
@@ -561,15 +594,18 @@
           `\n\n⭐ WORLD CLEAR ⭐\n🪙 монет: ${st.coins}\n👾 гумб растоптано: ${st.goombas}/4\n❓ блоков: ${st.blocks}/6\n🏁 счёт: ${st.score}`;
       }, 800);
     }
-    if (Math.random() < 0.35) particles.push({ x: rnd(0, W), y: -10, vx: rnd(-1, 1), vy: rnd(1.5, 3.5), size: rnd(4, 8), color: pick(["#e52521", "#fbbf24", "#43b047", "#049cd8", "#fff"]), life: 1, decay: 0.005, rot: rnd(0, 3) });
+    if (particles.length < 300 && Math.random() < 0.35) particles.push({ x: rnd(0, W), y: -10, vx: rnd(-1, 1), vy: rnd(1.5, 3.5), size: rnd(4, 8), color: pick(["#e52521", "#fbbf24", "#43b047", "#049cd8", "#fff"]), life: 1, decay: 0.005, rot: rnd(0, 3) });
   }
 
   const _bg = drawBackground, _ch = drawChest, _hd = drawHeroAndDog;
+
+  // Оригинальный фон рисуем только если включён фото-режим 1 уровня —
+  // иначе марио-сцена всё равно перекрывает его (экономим кучу работы за кадр).
   drawBackground = function (g) {
     const s = camScale();
     ctx.save();
     ctx.scale(s, s);
-    _bg(g);
+    if (photoMode()) _bg(g);
     scene(g);
     ctx.restore();
   };
