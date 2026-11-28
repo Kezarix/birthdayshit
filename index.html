@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>С Днём Рождения!</title>
   <style>
     * {
@@ -14,36 +14,38 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    body {
+    html, body {
       background: #0d1021;
       color: #fff;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       overflow: hidden;
-      height: 100dvh;
-      width: 100vw;
-      display: flex;
-      flex-direction: column;
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
       -webkit-font-smoothing: antialiased;
       text-rendering: optimizeLegibility;
     }
 
     #gameCanvas {
+      position: fixed;
+      inset: 0;
       display: block;
       width: 100%;
       height: 100%;
       touch-action: none;
+      z-index: 1;
     }
 
-    /* Верхняя панель прогресса */
     .hud {
       position: fixed;
-      top: 10px;
-      left: 10px;
-      right: 10px;
+      top: calc(8px + env(safe-area-inset-top, 0px));
+      left: calc(10px + env(safe-area-inset-left, 0px));
+      right: calc(10px + env(safe-area-inset-right, 0px));
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       pointer-events: none;
       z-index: 10;
     }
@@ -52,25 +54,26 @@
       background: rgba(15, 19, 38, 0.88);
       backdrop-filter: blur(8px);
       border: 1px solid rgba(255, 255, 255, 0.16);
-      padding: 7px 11px;
-      border-radius: 14px;
+      padding: 6px 10px;
+      border-radius: 12px;
       font-weight: 700;
-      font-size: 12px;
+      font-size: 11.5px;
       display: flex;
       align-items: center;
-      gap: 7px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      gap: 6px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      white-space: nowrap;
     }
 
     .slots {
       display: flex;
-      gap: 5px;
+      gap: 4px;
     }
 
     .slot {
-      width: 19px;
-      height: 26px;
-      border-radius: 6px;
+      width: 17px;
+      height: 24px;
+      border-radius: 5px;
       border: 2px dashed rgba(255, 255, 255, 0.3);
       transition: all 0.3s ease;
     }
@@ -96,12 +99,11 @@
       box-shadow: 0 0 14px rgba(251, 191, 36, 0.9);
     }
 
-    /* Нижняя панель управления */
     .touch-controls {
       position: fixed;
-      bottom: 14px;
-      left: 14px;
-      right: 14px;
+      bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+      left: calc(12px + env(safe-area-inset-left, 0px));
+      right: calc(12px + env(safe-area-inset-right, 0px));
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -111,14 +113,14 @@
     }
 
     .ctrl-btn {
-      height: 54px;
-      padding: 0 18px;
-      border-radius: 16px;
+      height: 52px;
+      padding: 0 16px;
+      border-radius: 15px;
       border: 1.5px solid rgba(255, 255, 255, 0.24);
       background: rgba(18, 24, 48, 0.9);
       backdrop-filter: blur(8px);
       color: #fff;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 800;
       display: flex;
       align-items: center;
@@ -143,7 +145,6 @@
       color: #fde68a;
     }
 
-    /* Лёгкое затемнение с текстом сверху после 2-й карточки */
     .night-overlay {
       position: fixed;
       inset: 0;
@@ -151,7 +152,7 @@
       display: none;
       align-items: flex-start;
       justify-content: center;
-      padding: 68px 20px 24px;
+      padding: calc(64px + env(safe-area-inset-top, 0px)) 16px 24px;
       z-index: 28;
       opacity: 0;
       transition: opacity 0.45s ease;
@@ -166,7 +167,7 @@
     .night-text {
       max-width: 720px;
       text-align: center;
-      font-size: clamp(20px, 4.2vw, 34px);
+      font-size: clamp(20px, 4.5vw, 34px);
       font-weight: 900;
       line-height: 1.22;
       letter-spacing: 0.02em;
@@ -182,7 +183,6 @@
       transform: translateY(0) scale(1);
     }
 
-    /* Модалка карточки и финальной открытки */
     .overlay {
       position: fixed;
       inset: 0;
@@ -208,7 +208,7 @@
     .card-modal {
       width: 100%;
       max-width: 440px;
-      max-height: 92dvh;
+      max-height: 90%;
       overflow-y: auto;
       border-radius: 22px;
       padding: 18px 14px;
@@ -327,11 +327,10 @@
     .epic .btn { background: #ef4444; color: #fff; }
     .legendary .btn { background: #fbbf24; color: #241502; }
 
-    /* Финальная открытка */
     .final-card {
       width: 100%;
       max-width: 430px;
-      max-height: 92dvh;
+      max-height: 90%;
       overflow-y: auto;
       background: linear-gradient(160deg, #1b2142 0%, #11152c 100%);
       border: 2px solid #fbbf24;
@@ -397,9 +396,18 @@
       color: #fff;
     }
 
+    @media (orientation: portrait) {
+      .xrotate {
+        display: none !important;
+      }
+      .night-overlay {
+        padding-top: calc(56px + env(safe-area-inset-top, 0px));
+      }
+    }
+
     @media (orientation: landscape) and (max-height: 540px) {
       .night-overlay {
-        padding-top: 52px;
+        padding-top: calc(48px + env(safe-area-inset-top, 0px));
       }
       .final-card, .card-modal {
         max-width: 580px;
@@ -470,7 +478,6 @@
     <button class="ctrl-btn dash" id="dashBtn" type="button">Рывок ⚡</button>
   </div>
 
-  <!-- Окно выпадения карточки -->
   <div class="overlay" id="cardOverlay">
     <div class="card-modal basic" id="cardModal">
       <div class="rarity-badge" id="cardRarity">Уровень 1 • Обычный</div>
@@ -493,7 +500,6 @@
     </div>
   </div>
 
-  <!-- Окно финальной открытки -->
   <div class="overlay" id="finalOverlay">
     <div class="final-card">
       <img id="finalAvatar" class="final-avatar" alt="Фото" />
@@ -521,7 +527,7 @@
   <script>
     const CONFIG = {
       photoSrc: "photo.jpg",
-      stage1BgSrc: "stage1_bg.jpg",
+      stage1BgSrc: "",
       nightAudioSrc: "night_sound.mp3",
       nightAudioMaxSec: 7,
       nightPhrase: "ты не бойся ночи ведь я рядом",
@@ -560,9 +566,17 @@
     const ctx = canvas.getContext("2d", { alpha: false });
 
     let W = 0, H = 0, DPR = 1;
+    function getViewportSize() {
+      const vv = window.visualViewport;
+      const width = Math.round((vv && vv.width) || window.innerWidth || document.documentElement.clientWidth || 360);
+      const height = Math.round((vv && vv.height) || window.innerHeight || document.documentElement.clientHeight || 640);
+      return { width: Math.max(240, width), height: Math.max(240, height) };
+    }
+
     function resize() {
-      W = window.innerWidth;
-      H = window.innerHeight;
+      const vp = getViewportSize();
+      W = vp.width;
+      H = vp.height;
       DPR = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
       canvas.width = Math.round(W * DPR);
       canvas.height = Math.round(H * DPR);
@@ -571,6 +585,10 @@
       ctx.imageSmoothingQuality = "high";
     }
     window.addEventListener("resize", resize);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", resize);
+      window.visualViewport.addEventListener("scroll", resize);
+    }
     resize();
 
     const girlImg = new Image();
@@ -587,13 +605,15 @@
 
     const stage1BgImg = new Image();
     let stage1BgLoaded = false;
-    stage1BgImg.onload = () => {
-      stage1BgLoaded = true;
-    };
-    stage1BgImg.onerror = () => {
-      stage1BgLoaded = false;
-    };
-    stage1BgImg.src = CONFIG.stage1BgSrc;
+    if (CONFIG.stage1BgSrc) {
+      stage1BgImg.onload = () => {
+        stage1BgLoaded = true;
+      };
+      stage1BgImg.onerror = () => {
+        stage1BgLoaded = false;
+      };
+      stage1BgImg.src = CONFIG.stage1BgSrc;
+    }
 
     var worldX = 0;
     var moveDir = 0;
@@ -608,6 +628,8 @@
     var nightCutscenePlayed = false;
     var nightTimers = [];
     var nightAudioCapTimer = null;
+    var nightFallbackTimer = null;
+    var nightAudioPlaying = false;
     var sharedAudioCtx = null;
 
     const CARD_POSITIONS = [1350, 2750, 4150];
@@ -672,9 +694,14 @@
     }
 
     function stopNightAudioNow() {
+      nightAudioPlaying = false;
       if (nightAudioCapTimer) {
         clearTimeout(nightAudioCapTimer);
         nightAudioCapTimer = null;
+      }
+      if (nightFallbackTimer) {
+        clearTimeout(nightFallbackTimer);
+        nightFallbackTimer = null;
       }
       try {
         nightAudio.pause();
@@ -695,8 +722,8 @@
         window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(CONFIG.nightPhrase);
         utter.lang = "ru-RU";
-        utter.rate = 0.96;
-        utter.pitch = 0.95;
+        utter.rate = 0.95;
+        utter.pitch = 0.9;
         utter.volume = 1;
         window.speechSynthesis.speak(utter);
         return true;
@@ -706,6 +733,7 @@
     }
 
     function playFallbackNightSound() {
+      if (nightAudioPlaying || !nightOverlay.classList.contains("active")) return;
       const spoke = speakNightPhraseFallback();
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -717,7 +745,7 @@
         const now = sharedAudioCtx.currentTime;
         const maxDuration = Math.min(7, Math.max(0.5, Number(CONFIG.nightAudioMaxSec) || 7));
         const notes = [220, 277.18, 329.63, 293.66, 246.94, 220];
-        const peakGain = spoke ? 0.035 : 0.11;
+        const peakGain = spoke ? 0.04 : 0.14;
         notes.forEach((freq, idx) => {
           const startAt = idx * 0.85;
           if (startAt >= maxDuration) return;
@@ -737,6 +765,20 @@
       } catch (_) {}
     }
 
+    nightAudio.addEventListener("playing", () => {
+      nightAudioPlaying = true;
+      if (nightFallbackTimer) {
+        clearTimeout(nightFallbackTimer);
+        nightFallbackTimer = null;
+      }
+    });
+
+    nightAudio.addEventListener("error", () => {
+      if (!nightAudioPlaying && nightOverlay.classList.contains("active")) {
+        playFallbackNightSound();
+      }
+    });
+
     function playNightMemeSound() {
       stopNightAudioNow();
       unlockAudioOnGesture();
@@ -750,6 +792,12 @@
         return;
       }
 
+      nightFallbackTimer = setTimeout(() => {
+        if (!nightAudioPlaying && nightOverlay.classList.contains("active")) {
+          playFallbackNightSound();
+        }
+      }, 900);
+
       try {
         nightAudio.muted = false;
         nightAudio.volume = 1;
@@ -758,11 +806,6 @@
         if (p && typeof p.catch === "function") {
           p.catch(() => playFallbackNightSound());
         }
-        setTimeout(() => {
-          if (nightOverlay.classList.contains("active") && nightAudio.paused) {
-            playFallbackNightSound();
-          }
-        }, 420);
       } catch (_) {
         playFallbackNightSound();
       }
@@ -1116,8 +1159,11 @@
     }
 
     function drawBackground(groundY) {
-      if (collectedCount === 0) {
+      if (collectedCount === 0 && stage1BgLoaded) {
         drawStage1PhotoBg(groundY);
+      } else if (collectedCount === 0) {
+        ctx.fillStyle = "#090c18";
+        ctx.fillRect(0, 0, W, groundY);
       } else {
         const grad = ctx.createLinearGradient(0, 0, 0, groundY);
         if (collectedCount === 1) {
