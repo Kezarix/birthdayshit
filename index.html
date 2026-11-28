@@ -11,6 +11,7 @@
       padding: 0;
       user-select: none;
       -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
     }
 
     body {
@@ -36,9 +37,9 @@
     /* Верхняя панель прогресса */
     .hud {
       position: fixed;
-      top: 12px;
-      left: 12px;
-      right: 12px;
+      top: 10px;
+      left: 10px;
+      right: 10px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -48,13 +49,13 @@
     }
 
     .hud-box {
-      background: rgba(15, 19, 38, 0.86);
+      background: rgba(15, 19, 38, 0.88);
       backdrop-filter: blur(8px);
       border: 1px solid rgba(255, 255, 255, 0.16);
-      padding: 8px 12px;
+      padding: 7px 11px;
       border-radius: 14px;
       font-weight: 700;
-      font-size: 12.5px;
+      font-size: 12px;
       display: flex;
       align-items: center;
       gap: 7px;
@@ -67,8 +68,8 @@
     }
 
     .slot {
-      width: 20px;
-      height: 28px;
+      width: 19px;
+      height: 26px;
       border-radius: 6px;
       border: 2px dashed rgba(255, 255, 255, 0.3);
       transition: all 0.3s ease;
@@ -95,10 +96,10 @@
       box-shadow: 0 0 14px rgba(251, 191, 36, 0.9);
     }
 
-    /* Удобные кнопки управления снизу (адаптация под телефон + ПК) */
+    /* Нижняя панель управления */
     .touch-controls {
       position: fixed;
-      bottom: 16px;
+      bottom: 14px;
       left: 14px;
       right: 14px;
       display: flex;
@@ -110,22 +111,22 @@
     }
 
     .ctrl-btn {
-      height: 52px;
-      padding: 0 16px;
+      height: 54px;
+      padding: 0 18px;
       border-radius: 16px;
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      background: rgba(18, 24, 48, 0.88);
+      border: 1.5px solid rgba(255, 255, 255, 0.24);
+      background: rgba(18, 24, 48, 0.9);
       backdrop-filter: blur(8px);
       color: #fff;
-      font-size: 13.5px;
+      font-size: 14px;
       font-weight: 800;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
       cursor: pointer;
-      touch-action: manipulation;
+      touch-action: none;
       pointer-events: auto;
     }
 
@@ -137,8 +138,8 @@
     }
 
     .ctrl-btn.dash {
-      background: rgba(245, 158, 11, 0.25);
-      border-color: rgba(251, 191, 36, 0.55);
+      background: rgba(245, 158, 11, 0.28);
+      border-color: rgba(251, 191, 36, 0.65);
       color: #fde68a;
     }
 
@@ -266,6 +267,7 @@
 
     .video-box {
       display: none;
+      position: relative;
       width: 100%;
       margin-bottom: 16px;
       border-radius: 14px;
@@ -276,6 +278,25 @@
 
     .video-box.visible {
       display: block;
+    }
+
+    .video-status {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(5, 7, 17, 0.78);
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 8px;
+      z-index: 2;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .video-status.hidden {
+      opacity: 0;
     }
 
     .video-player {
@@ -445,8 +466,8 @@
   </div>
 
   <div class="touch-controls" id="touchControls">
-    <button class="ctrl-btn" id="runBtn">Бежать ▶</button>
-    <button class="ctrl-btn dash" id="dashBtn">Рывок ⚡</button>
+    <button class="ctrl-btn" id="runBtn" type="button">Бежать ▶</button>
+    <button class="ctrl-btn dash" id="dashBtn" type="button">Рывок ⚡</button>
   </div>
 
   <!-- Окно выпадения карточки -->
@@ -457,16 +478,18 @@
       <div class="card-text" id="cardText">Текст карточки</div>
 
       <div class="video-box" id="videoBox">
+        <div class="video-status" id="videoStatus">Загрузка видео...</div>
         <video
           id="cardVideo"
           class="video-player"
           controls
           playsinline
-          preload="metadata"
+          webkit-playsinline
+          preload="auto"
         ></video>
       </div>
 
-      <button class="btn" id="continueBtn">Забрать и го дальше</button>
+      <button class="btn" id="continueBtn" type="button">Забрать и го дальше</button>
     </div>
   </div>
 
@@ -483,13 +506,14 @@
           class="final-video-player"
           controls
           playsinline
-          preload="metadata"
+          webkit-playsinline
+          preload="auto"
         ></video>
       </div>
 
       <div class="btn-row">
-        <button class="btn btn-secondary" id="boomBtn">Ещё салют 💥</button>
-        <button class="btn" id="restartBtn" style="background:#fbbf24;color:#1e1302;">Пройти заново</button>
+        <button class="btn btn-secondary" id="boomBtn" type="button">Ещё салют 💥</button>
+        <button class="btn" id="restartBtn" type="button" style="background:#fbbf24;color:#1e1302;">Пройти заново</button>
       </div>
     </div>
   </div>
@@ -549,14 +573,6 @@
     window.addEventListener("resize", resize);
     resize();
 
-    function getViewScale() {
-      const isPhoneLandscape = window.innerHeight <= 540 && window.innerWidth > window.innerHeight;
-      const isNarrow = window.innerWidth < 820;
-      if (isPhoneLandscape) return Math.max(0.58, Math.min(0.74, window.innerHeight / 520));
-      if (isNarrow) return 0.78;
-      return 1;
-    }
-
     const girlImg = new Image();
     let imgLoaded = false;
     girlImg.onload = () => {
@@ -579,31 +595,34 @@
     };
     stage1BgImg.src = CONFIG.stage1BgSrc;
 
-    let worldX = 0;
-    let moveDir = 0;
-    let isMoving = false;
-    let paused = false;
-    let finished = false;
-    let collectedCount = 0;
-    let shakeTime = 0;
-    let chestOpened = false;
-    let dashTimer = 0;
-    let dashCooldown = 0;
-    let nightCutscenePlayed = false;
-    let nightTimers = [];
-    let nightAudioCapTimer = null;
+    var worldX = 0;
+    var moveDir = 0;
+    var isMoving = false;
+    var paused = false;
+    var finished = false;
+    var collectedCount = 0;
+    var shakeTime = 0;
+    var chestOpened = false;
+    var dashTimer = 0;
+    var dashCooldown = 0;
+    var nightCutscenePlayed = false;
+    var nightTimers = [];
+    var nightAudioCapTimer = null;
+    var sharedAudioCtx = null;
 
     const CARD_POSITIONS = [1350, 2750, 4150];
     const CHEST_X = 5400;
 
     let items = [];
-    let particles = [];
+    var particles = [];
     const blobCache = new Map();
     const inflightFetches = new Set();
+    const warmupVideos = new Map();
 
     const cardOverlay = document.getElementById("cardOverlay");
     const cardModal = document.getElementById("cardModal");
     const videoBox = document.getElementById("videoBox");
+    const videoStatus = document.getElementById("videoStatus");
     const cardVideo = document.getElementById("cardVideo");
     const finalVideoBox = document.getElementById("finalVideoBox");
     const finalVideo = document.getElementById("finalVideo");
@@ -612,10 +631,44 @@
     const runBtn = document.getElementById("runBtn");
     const dashBtn = document.getElementById("dashBtn");
 
+    function setMoveDirection(dir) {
+      moveDir = dir > 0 ? 1 : dir < 0 ? -1 : 0;
+      isMoving = moveDir !== 0;
+    }
+
     const nightAudio = new Audio();
     nightAudio.preload = "auto";
+    nightAudio.volume = 1;
     if (CONFIG.nightAudioSrc) {
       nightAudio.src = CONFIG.nightAudioSrc;
+      try {
+        nightAudio.load();
+      } catch (_) {}
+    }
+
+    function unlockAudioOnGesture() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          if (!sharedAudioCtx) {
+            sharedAudioCtx = new AudioCtx();
+          }
+          if (sharedAudioCtx.state === "suspended") {
+            sharedAudioCtx.resume().catch(() => {});
+          }
+          const buf = sharedAudioCtx.createBuffer(1, 1, 22050);
+          const src = sharedAudioCtx.createBufferSource();
+          src.buffer = buf;
+          src.connect(sharedAudioCtx.destination);
+          src.start(0);
+        }
+      } catch (_) {}
+
+      if (CONFIG.nightAudioSrc && nightAudio.readyState === 0) {
+        try {
+          nightAudio.load();
+        } catch (_) {}
+      }
     }
 
     function stopNightAudioNow() {
@@ -627,29 +680,57 @@
         nightAudio.pause();
         nightAudio.currentTime = 0;
       } catch (_) {}
+      try {
+        if (typeof window.speechSynthesis !== "undefined") {
+          window.speechSynthesis.cancel();
+        }
+      } catch (_) {}
+    }
+
+    function speakNightPhraseFallback() {
+      try {
+        if (typeof window.speechSynthesis === "undefined" || typeof SpeechSynthesisUtterance === "undefined") {
+          return false;
+        }
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(CONFIG.nightPhrase);
+        utter.lang = "ru-RU";
+        utter.rate = 0.96;
+        utter.pitch = 0.95;
+        utter.volume = 1;
+        window.speechSynthesis.speak(utter);
+        return true;
+      } catch (_) {
+        return false;
+      }
     }
 
     function playFallbackNightSound() {
+      const spoke = speakNightPhraseFallback();
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
-        const actx = new AudioCtx();
-        const now = actx.currentTime;
+        if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+        if (sharedAudioCtx.state === "suspended") {
+          sharedAudioCtx.resume().catch(() => {});
+        }
+        const now = sharedAudioCtx.currentTime;
         const maxDuration = Math.min(7, Math.max(0.5, Number(CONFIG.nightAudioMaxSec) || 7));
         const notes = [220, 277.18, 329.63, 293.66, 246.94, 220];
+        const peakGain = spoke ? 0.035 : 0.11;
         notes.forEach((freq, idx) => {
           const startAt = idx * 0.85;
           if (startAt >= maxDuration) return;
           const dur = Math.min(0.95, maxDuration - startAt);
-          const osc = actx.createOscillator();
-          const gain = actx.createGain();
+          const osc = sharedAudioCtx.createOscillator();
+          const gain = sharedAudioCtx.createGain();
           osc.type = "triangle";
           osc.frequency.setValueAtTime(freq, now + startAt);
           gain.gain.setValueAtTime(0.001, now + startAt);
-          gain.gain.exponentialRampToValueAtTime(0.08, now + startAt + 0.08);
+          gain.gain.exponentialRampToValueAtTime(peakGain, now + startAt + 0.08);
           gain.gain.exponentialRampToValueAtTime(0.0008, now + startAt + dur);
           osc.connect(gain);
-          gain.connect(actx.destination);
+          gain.connect(sharedAudioCtx.destination);
           osc.start(now + startAt);
           osc.stop(now + startAt + dur);
         });
@@ -658,6 +739,7 @@
 
     function playNightMemeSound() {
       stopNightAudioNow();
+      unlockAudioOnGesture();
       const capMs = Math.min(7000, Math.max(500, (Number(CONFIG.nightAudioMaxSec) || 7) * 1000));
       nightAudioCapTimer = setTimeout(() => {
         stopNightAudioNow();
@@ -667,12 +749,20 @@
         playFallbackNightSound();
         return;
       }
+
       try {
+        nightAudio.muted = false;
+        nightAudio.volume = 1;
         nightAudio.currentTime = 0;
         const p = nightAudio.play();
         if (p && typeof p.catch === "function") {
           p.catch(() => playFallbackNightSound());
         }
+        setTimeout(() => {
+          if (nightOverlay.classList.contains("active") && nightAudio.paused) {
+            playFallbackNightSound();
+          }
+        }, 420);
       } catch (_) {
         playFallbackNightSound();
       }
@@ -701,15 +791,15 @@
       nightTimers.push(
         setTimeout(() => {
           nightOverlay.classList.add("show-text");
-        }, 250),
+        }, 220),
         setTimeout(() => {
           nightOverlay.classList.remove("show-text");
-        }, 5600),
+        }, 5800),
         setTimeout(() => {
           stopNightAudioNow();
           nightOverlay.classList.remove("active");
           paused = false;
-        }, 6100)
+        }, 6350)
       );
     }
 
@@ -726,15 +816,30 @@
         .then((blob) => {
           const objectUrl = URL.createObjectURL(blob);
           blobCache.set(src, objectUrl);
-          if (!paused && cardVideo.getAttribute("src") === src) {
+          if (cardVideo.getAttribute("data-orig-src") === src && cardVideo.paused && cardVideo.currentTime === 0) {
             cardVideo.src = objectUrl;
             cardVideo.load();
+            if (cardOverlay.classList.contains("active")) {
+              autoplayVideoElement(cardVideo);
+            }
           }
         })
         .catch(() => {})
         .finally(() => {
           inflightFetches.delete(src);
         });
+    }
+
+    function warmVideoElement(src, preloadMode = "auto") {
+      if (!src || warmupVideos.has(src)) return;
+      const v = document.createElement("video");
+      v.src = src;
+      v.preload = preloadMode;
+      v.muted = true;
+      v.playsInline = true;
+      v.setAttribute("webkit-playsinline", "");
+      v.load();
+      warmupVideos.set(src, v);
     }
 
     function getBestVideoSrc(src) {
@@ -745,33 +850,19 @@
     function preloadMedia() {
       const firstSrc = CONFIG.cards[0]?.videoSrc;
       if (firstSrc) {
+        warmVideoElement(firstSrc, "auto");
         fetchVideoToBlob(firstSrc);
-        const warmup1 = document.createElement("video");
-        warmup1.src = firstSrc;
-        warmup1.preload = "auto";
-        warmup1.muted = true;
-        warmup1.playsInline = true;
-        warmup1.load();
       }
 
       setTimeout(() => {
-        [CONFIG.cards[1]?.videoSrc, CONFIG.cards[2]?.videoSrc, CONFIG.finalVideoSrc]
-          .filter(Boolean)
-          .forEach((src) => {
-            const v = document.createElement("video");
-            v.src = src;
-            v.preload = "metadata";
-            v.muted = true;
-            v.playsInline = true;
-            v.load();
-          });
-      }, 1500);
-    }
-
-    function setMoveDirection(dir) {
-      moveDir = dir;
-      isMoving = dir !== 0;
-      runBtn.classList.toggle("active", dir > 0);
+        const rest = [CONFIG.cards[1]?.videoSrc, CONFIG.cards[2]?.videoSrc, CONFIG.finalVideoSrc].filter(Boolean);
+        rest.forEach((src, i) => {
+          setTimeout(() => {
+            warmVideoElement(src, "auto");
+            if (i === 0) fetchVideoToBlob(src);
+          }, i * 500);
+        });
+      }, 900);
     }
 
     function stopCardVideo() {
@@ -785,6 +876,7 @@
     }
 
     function autoplayVideoElement(videoEl) {
+      if (!videoEl) return;
       videoEl.muted = false;
       const p = videoEl.play();
       if (p && typeof p.catch === "function") {
@@ -795,19 +887,35 @@
       }
     }
 
+    cardVideo.addEventListener("loadeddata", () => {
+      videoStatus.classList.add("hidden");
+      if (cardOverlay.classList.contains("active") && cardVideo.paused) {
+        autoplayVideoElement(cardVideo);
+      }
+    });
+    cardVideo.addEventListener("playing", () => {
+      videoStatus.classList.add("hidden");
+    });
+    cardVideo.addEventListener("waiting", () => {
+      if (cardVideo.readyState < 3) {
+        videoStatus.textContent = "Подгружаю кадры...";
+        videoStatus.classList.remove("hidden");
+      }
+    });
+
     function triggerDash() {
+      unlockAudioOnGesture();
       if (paused || finished || dashCooldown > 0) return;
       dashTimer = 18;
-      dashCooldown = 50;
-      if (moveDir === 0) moveDir = 1;
+      dashCooldown = 46;
+      if (moveDir === 0) setMoveDirection(1);
       isMoving = true;
       shakeTime = 1;
-      const s = getViewScale();
-      const vw = W / s;
-      const vh = H / s;
-      const hx = Math.min(180, vw * 0.24);
-      const gy = Math.round(vh * 0.78);
-      spawnExplosion((hx + 50) * s, (gy - 35) * s, 22);
+      dashBtn.classList.add("active");
+      setTimeout(() => dashBtn.classList.remove("active"), 180);
+      const hx = Math.min(180, W * 0.24);
+      const gy = Math.round(H * 0.78);
+      spawnExplosion(hx + 50, gy - 35, 22);
     }
 
     function resetGame() {
@@ -815,8 +923,7 @@
       stopCardVideo();
       stopFinalVideo();
       worldX = 0;
-      moveDir = 0;
-      isMoving = false;
+      setMoveDirection(0);
       paused = false;
       finished = false;
       collectedCount = 0;
@@ -841,7 +948,6 @@
       cardOverlay.classList.remove("active");
       document.getElementById("finalOverlay").classList.remove("active");
       document.getElementById("touchControls").style.display = "flex";
-      runBtn.classList.remove("active");
     }
 
     resetGame();
@@ -855,34 +961,41 @@
     });
 
     window.addEventListener("keydown", (e) => {
-      if (e.code === "ArrowRight" || e.code === "KeyD") {
-        setMoveDirection(1);
-      } else if (e.code === "ArrowLeft" || e.code === "KeyA") {
-        setMoveDirection(-1);
-      }
-      if (e.code === "ShiftLeft" || e.code === "ShiftRight" || e.code === "KeyE") {
-        triggerDash();
-      }
+      unlockAudioOnGesture();
+      if (e.code === "ArrowRight" || e.code === "KeyD") setMoveDirection(1);
+      else if (e.code === "ArrowLeft" || e.code === "KeyA") setMoveDirection(-1);
+      if (e.code === "ShiftLeft" || e.code === "ShiftRight" || e.code === "KeyE") triggerDash();
     });
 
     window.addEventListener("keyup", (e) => {
-      if ((e.code === "ArrowRight" || e.code === "KeyD") && moveDir > 0) {
-        setMoveDirection(0);
-      } else if ((e.code === "ArrowLeft" || e.code === "KeyA") && moveDir < 0) {
-        setMoveDirection(0);
-      }
+      if ((e.code === "ArrowRight" || e.code === "KeyD") && moveDir > 0) setMoveDirection(0);
+      else if ((e.code === "ArrowLeft" || e.code === "KeyA") && moveDir < 0) setMoveDirection(0);
     });
 
+    let activeRunPointerId = null;
     runBtn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
       e.stopPropagation();
+      unlockAudioOnGesture();
+      if (window._joyActive) return;
+      activeRunPointerId = e.pointerId;
+      try { runBtn.setPointerCapture(e.pointerId); } catch (_) {}
       setMoveDirection(1);
+      runBtn.classList.add("active");
     });
-    window.addEventListener("pointerup", () => {
-      if (moveDir !== 0 && !window._joyActive) {
-        setMoveDirection(0);
-      }
-    });
+
+    function releaseRunPointer(e) {
+      if (e && activeRunPointerId !== null && e.pointerId !== activeRunPointerId) return;
+      activeRunPointerId = null;
+      runBtn.classList.remove("active");
+      if (!window._joyActive) setMoveDirection(0);
+    }
+
+    runBtn.addEventListener("pointerup", releaseRunPointer);
+    runBtn.addEventListener("pointercancel", releaseRunPointer);
+
     dashBtn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
       e.stopPropagation();
       triggerDash();
     });
@@ -909,6 +1022,7 @@
     function showCardModal(card) {
       paused = true;
       setMoveDirection(0);
+      runBtn.classList.remove("active");
       dashTimer = 0;
       cardModal.className = `card-modal ${card.rarity}`;
       document.getElementById("cardRarity").textContent = card.badge;
@@ -916,25 +1030,41 @@
       document.getElementById("cardText").textContent = card.text;
 
       if (card.videoSrc) {
+        const nextCard = CONFIG.cards[card.index + 1];
+        if (nextCard?.videoSrc) {
+          warmVideoElement(nextCard.videoSrc, "auto");
+          fetchVideoToBlob(nextCard.videoSrc);
+        }
+
         const targetSrc = getBestVideoSrc(card.videoSrc);
         videoBox.classList.add("visible");
-        if (cardVideo.getAttribute("src") !== targetSrc) {
+        cardVideo.setAttribute("data-orig-src", card.videoSrc);
+
+        const alreadyReady = cardVideo.getAttribute("src") === targetSrc && cardVideo.readyState >= 2;
+        if (!alreadyReady) {
+          videoStatus.textContent = "Загрузка видео...";
+          videoStatus.classList.remove("hidden");
           cardVideo.src = targetSrc;
           cardVideo.preload = "auto";
           cardVideo.load();
+        } else {
+          videoStatus.classList.add("hidden");
         }
+
         cardVideo.currentTime = 0;
         cardOverlay.classList.add("active");
         autoplayVideoElement(cardVideo);
       } else {
         stopCardVideo();
         cardVideo.removeAttribute("src");
+        cardVideo.removeAttribute("data-orig-src");
         videoBox.classList.remove("visible");
         cardOverlay.classList.add("active");
       }
     }
 
     document.getElementById("continueBtn").addEventListener("click", () => {
+      unlockAudioOnGesture();
       stopCardVideo();
       cardOverlay.classList.remove("active");
       if (collectedCount === 2 && !nightCutscenePlayed) {
@@ -945,30 +1075,34 @@
     });
 
     document.getElementById("boomBtn").addEventListener("click", () => {
+      unlockAudioOnGesture();
       spawnExplosion(W / 2, H / 2, 140);
     });
 
-    document.getElementById("restartBtn").addEventListener("click", resetGame);
+    document.getElementById("restartBtn").addEventListener("click", () => {
+      unlockAudioOnGesture();
+      resetGame();
+    });
 
-    function drawStage1PhotoBg(groundY, viewW) {
+    function drawStage1PhotoBg(groundY) {
       ctx.fillStyle = "#090c18";
-      ctx.fillRect(0, 0, viewW, groundY);
+      ctx.fillRect(0, 0, W, groundY);
 
       if (!stage1BgLoaded) return;
 
       const imgRatio = stage1BgImg.width / stage1BgImg.height;
-      const targetRatio = viewW / groundY;
+      const targetRatio = W / groundY;
 
       let drawW, drawH;
       if (imgRatio > targetRatio) {
         drawH = groundY;
         drawW = drawH * imgRatio;
       } else {
-        drawW = viewW;
+        drawW = W;
         drawH = drawW / imgRatio;
       }
 
-      const x = (viewW - drawW) / 2;
+      const x = (W - drawW) / 2;
       const y = (groundY - drawH) / 2;
 
       ctx.save();
@@ -977,17 +1111,13 @@
       ctx.drawImage(stage1BgImg, x, y, drawW, drawH);
 
       ctx.fillStyle = "rgba(8, 11, 24, 0.36)";
-      ctx.fillRect(0, 0, viewW, groundY);
+      ctx.fillRect(0, 0, W, groundY);
       ctx.restore();
     }
 
     function drawBackground(groundY) {
-      const s = getViewScale();
-      const viewW = W / s;
-      const viewH = H / s;
-
       if (collectedCount === 0) {
-        drawStage1PhotoBg(groundY, viewW);
+        drawStage1PhotoBg(groundY);
       } else {
         const grad = ctx.createLinearGradient(0, 0, 0, groundY);
         if (collectedCount === 1) {
@@ -1000,11 +1130,11 @@
           grad.addColorStop(1, "#472716");
         }
         ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, viewW, groundY);
+        ctx.fillRect(0, 0, W, groundY);
 
         ctx.fillStyle = "rgba(255,255,255,0.65)";
         for (let i = 0; i < 45; i++) {
-          const sx = ((i * 197 - worldX * 0.12) % (viewW + 100) + (viewW + 100)) % (viewW + 100) - 50;
+          const sx = ((i * 197 - worldX * 0.12) % (W + 100) + (W + 100)) % (W + 100) - 50;
           const sy = (i * 89) % (groundY * 0.65);
           ctx.fillRect(sx, sy, (i % 3) + 1.5, (i % 3) + 1.5);
         }
@@ -1013,12 +1143,12 @@
         for (let i = 0; i < 14; i++) {
           const bw = 95;
           const bh = 90 + (i % 4) * 45;
-          const bx = ((i * 140 - worldX * 0.28) % (viewW + 280) + (viewW + 280)) % (viewW + 280) - 140;
+          const bx = ((i * 140 - worldX * 0.28) % (W + 280) + (W + 280)) % (W + 280) - 140;
           ctx.fillRect(bx, groundY - bh, bw, bh);
         }
 
         for (let i = 0; i < 8; i++) {
-          const lx = ((i * 260 - worldX * 0.85) % (viewW + 300) + (viewW + 300)) % (viewW + 300) - 100;
+          const lx = ((i * 260 - worldX * 0.85) % (W + 300) + (W + 300)) % (W + 300) - 100;
           ctx.strokeStyle = "#475569";
           ctx.lineWidth = 4;
           ctx.beginPath();
@@ -1037,28 +1167,26 @@
       }
 
       ctx.fillStyle = "#161b33";
-      ctx.fillRect(0, groundY, viewW, viewH - groundY);
+      ctx.fillRect(0, groundY, W, H - groundY);
 
       ctx.strokeStyle = collectedCount === 1 ? "#ef4444" : "#6366f1";
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(0, groundY);
-      ctx.lineTo(viewW, groundY);
+      ctx.lineTo(W, groundY);
       ctx.stroke();
 
       ctx.fillStyle = "rgba(255,255,255,0.22)";
       for (let i = 0; i < 16; i++) {
-        const rx = ((i * 110 - worldX) % (viewW + 140) + (viewW + 140)) % (viewW + 140) - 70;
+        const rx = ((i * 110 - worldX) % (W + 140) + (W + 140)) % (W + 140) - 70;
         ctx.fillRect(rx, groundY + 26, 52, 5);
       }
     }
 
     function drawWorldCard(item, groundY, time) {
       if (item.collected) return;
-      const s = getViewScale();
-      const viewW = W / s;
-      const sx = item.x - worldX + Math.min(180, viewW * 0.24);
-      if (sx < -80 || sx > viewW + 80) return;
+      const sx = item.x - worldX + Math.min(180, W * 0.24);
+      if (sx < -80 || sx > W + 80) return;
 
       const bob = Math.sin(time * 0.006 + item.index) * 8;
       const cy = groundY - 68 + bob;
@@ -1090,10 +1218,8 @@
     }
 
     function drawChest(groundY, time) {
-      const s = getViewScale();
-      const viewW = W / s;
-      const sx = CHEST_X - worldX + Math.min(180, viewW * 0.24);
-      if (sx < -120 || sx > viewW + 120) return;
+      const sx = CHEST_X - worldX + Math.min(180, W * 0.24);
+      if (sx < -120 || sx > W + 120) return;
 
       const unlocked = collectedCount >= 3;
       const pulse = unlocked && !chestOpened ? Math.sin(time * 0.01) * 4 : 0;
@@ -1131,9 +1257,7 @@
     }
 
     function drawHeroAndDog(groundY, time) {
-      const s = getViewScale();
-      const viewW = W / s;
-      const baseX = Math.min(180, viewW * 0.24);
+      const baseX = Math.min(180, W * 0.24);
       const activeRun = (isMoving || dashTimer > 0) && !paused && !finished;
       const dirSign = moveDir !== 0 ? moveDir : 1;
       const step = activeRun ? Math.sin(time * (dashTimer > 0 ? 0.028 : 0.016)) * dirSign : 0;
@@ -1281,20 +1405,17 @@
     }
 
     function loop(time) {
-      const s = getViewScale();
-      const viewW = W / s;
-      const viewH = H / s;
-      const groundY = Math.round(viewH * 0.78);
-      const baseX = Math.min(180, viewW * 0.24);
+      const groundY = Math.round(H * 0.78);
+      const baseX = Math.min(180, W * 0.24);
 
       if (dashCooldown > 0 && !paused) dashCooldown--;
       dashBtn.style.opacity = dashCooldown > 0 ? "0.55" : "1";
 
       if ((isMoving || dashTimer > 0) && !paused && !finished) {
         const dir = dashTimer > 0 ? (moveDir !== 0 ? moveDir : 1) : moveDir;
-        let speed = collectedCount >= 3 ? 5.8 : 4.2;
+        let speed = collectedCount >= 3 ? 6.2 : 4.6;
         if (dashTimer > 0) {
-          speed = 12.5;
+          speed = 13;
           dashTimer--;
         }
         worldX = Math.max(0, worldX + dir * speed);
@@ -1308,7 +1429,7 @@
           item.collected = true;
           collectedCount++;
           document.getElementById(`slot-${item.index}`).classList.add(item.rarity);
-          spawnExplosion((baseX + 125) * s, (groundY - 50) * s, item.rarity === "epic" ? 65 : 40);
+          spawnExplosion(baseX + 125, groundY - 50, item.rarity === "epic" ? 65 : 40);
           if (item.rarity === "epic") {
             shakeTime = 1;
           }
@@ -1326,20 +1447,22 @@
           chestOpened = true;
           finished = true;
           setMoveDirection(0);
+          runBtn.classList.remove("active");
           dashTimer = 0;
           shakeTime = 1;
           document.getElementById("touchControls").style.display = "none";
 
-          const chestScreenX = (CHEST_X - worldX + baseX) * s;
-          spawnExplosion(chestScreenX, (groundY - 40) * s, 160);
+          const chestScreenX = CHEST_X - worldX + baseX;
+          spawnExplosion(chestScreenX, groundY - 40, 160);
 
           document.getElementById("finalTitle").textContent = CONFIG.finalTitle;
           document.getElementById("finalMessage").textContent = CONFIG.finalMessage;
 
           if (CONFIG.finalVideoSrc) {
             finalVideoBox.style.display = "block";
-            if (finalVideo.getAttribute("src") !== CONFIG.finalVideoSrc) {
-              finalVideo.src = CONFIG.finalVideoSrc;
+            const targetFinalSrc = getBestVideoSrc(CONFIG.finalVideoSrc);
+            if (finalVideo.getAttribute("src") !== targetFinalSrc) {
+              finalVideo.src = targetFinalSrc;
               finalVideo.load();
             }
             finalVideo.currentTime = 0;
