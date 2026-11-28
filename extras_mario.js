@@ -236,14 +236,14 @@
   }
   init();
 
-  const CHATTER = ["Itsa me, именинница! 🎉", "Прыгай НА них, а не В них", "Сундук близко, не спеши"];
-  const STAGE_SAY = ["", "Закат… 🌇", "Ночной замок впереди 🏰", "Сундук уже виден! 💰"];
+  const CHATTER = [" ура я далбаебка! 🎉", "Прыгай НА них, а не В них", "не обосрись сундук близко"];
+  const STAGE_SAY = ["", "беги быстрее уже пж 🌇", " конец близок 🏰", "Сундук уже виден обоже! 💰"];
 
   function squash(m) {
     m.sq = 22; st.goombas++; st.score += 100;
     spawnExplosion(sx(m.x), gY() - 20, 8); beep(200, 80, 0.1);
-    award("g1", "Топ-топ! 👣");
-    if (st.goombas >= 3) award("g7", "Грибной геноцид");
+    award(" La Dolboïobka ");
+    if (st.goombas >= 3) award("g7", "поедатель мухомор");
     refresh();
   }
 
@@ -276,7 +276,7 @@
       st.alertShown = true;
       st.alertTimer = 140;
       st.baitArmX = worldX;
-      toast("незабранный важный обьект позади!");
+      toast("незабранный важный обьект позади!!!");
     }
 
     if (!finished && st.baitArmX !== null && !st.baitTriggered && (st.baitArmX - worldX) >= CFG.baitBackDistance) {
@@ -311,8 +311,8 @@
     for (const c of coins) {
       if (!c.got && Math.abs(c.x - worldX) < 34 && c.h > jy - 8 && c.h < jy + 120) {
         c.got = true; st.coins++; st.score += 50; refresh(); beep(988, 1319, 0.14);
-        if (st.coins === 15) award("k15", "Охотник за монетами 🪙");
-        if (st.coins === 40) award("k40", "Золотая лихорадка 💰");
+        if (st.coins === 15) award("k15", "Охотник за бедством 🪙");
+        if (st.coins === 40) award("k40", "Золотая лихорадка ( цыганка ) 💰");
       }
     }
     for (const b of blocks) {
@@ -349,7 +349,7 @@
         } else if (st.bumps === 2) {
           say("аа я вообще дура мирса же не просто так добавил кнопку прыжка может мне уже начать её использовать", 240, "hero");
         } else {
-          say(pick(["Опять в него?! Кнопка прыжка там 👉", "Прыгай НА них, а не В них", "Мама мия, кнопка прыжка же есть!"]), 190, "hero");
+          say(pick(["прыгай уже! кнопка прыжка справа", "Прыгай НА них, а не В них", "вайбляя, кнопка прыжка же есть!"]), 190, "hero");
         }
       }
     }
